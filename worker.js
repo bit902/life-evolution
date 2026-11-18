@@ -46,10 +46,21 @@ async function handleApi(request, env) {
     const email = String(body.email || "").trim().toLowerCase();
     const password = body.password;
     if (!validEmail(email) || typeof password !== "string" || password.length > 128) return json({ error: "邮箱或密码不正确" }, 401);
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    const attemptKey = await hash(email + "|" + ip);
+    const now = Date.now();
+    const attempt = await env.DB.prepare("SELECT attempts,window_started_at,locked_until FROM auth_attempts WHERE attempt_key = ?").bind(attemptKey).first();
+    if (attempt?.locked_until > now) return json({ error: "尝试次数过多，请 15 分钟后再试" }, 429);
     const user = await env.DB.prepare("SELECT id,email,password_salt,password_hash FROM users WHERE email = ?").bind(email).first();
-    if (!user) return json({ error: "邮箱或密码不正确" }, 401);
-    const check = await passwordHash(password, user.password_salt);
-    if (check.hash !== user.password_hash) return json({ error: "邮箱或密码不正确" }, 401);
+    const check = user ? await passwordHash(password, user.password_salt) : null;
+    if (!user || !sameHash(check.hash, user.password_hash)) {
+      const inWindow = attempt && now - attempt.window_started_at < 15 * 60 * 1000;
+      const attempts = inWindow ? attempt.attempts + 1 : 1;
+      const lockedUntil = attempts >= 8 ? now + 15 * 60 * 1000 : 0;
+      await env.DB.prepare("INSERT INTO auth_attempts (attempt_key,attempts,window_started_at,locked_until) VALUES (?,?,?,?) ON CONFLICT(attempt_key) DO UPDATE SET attempts=excluded.attempts,window_started_at=excluded.window_started_at,locked_until=excluded.locked_until").bind(attemptKey,attempts,inWindow ? attempt.window_started_at : now,lockedUntil).run();
+      return json({ error: "邮箱或密码不正确" }, 401);
+    }
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempt_key = ?").bind(attemptKey).run();
     return await issueSession(user.id, user.email, env);
   }
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
