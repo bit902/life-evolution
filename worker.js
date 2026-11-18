@@ -5,12 +5,6 @@ const bytesToHex = (bytes) => [...new Uint8Array(bytes)].map(b => b.toString(16)
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
 const hexToBytes = (hex) => new Uint8Array((hex.match(/.{2}/g) || []).map(x => parseInt(x, 16)));
 const hash = async (value) => bytesToHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
-async function passwordHash(password, saltHex) {
-  const salt = saltHex ? hexToBytes(saltHex) : randomBytes(16);
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 310000 }, key, 256);
-  return { salt: bytesToHex(salt), hash: bytesToHex(bits) };
-}
 const validEmail = email => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const sameHash = (a, b) => {
   if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
@@ -31,15 +25,15 @@ async function handleApi(request, env) {
   if (request.method === "POST" && url.pathname === "/api/auth/register") {
     let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
     const email = String(body.email || "").trim().toLowerCase();
-    const password = body.password;
+    const salt = String(body.salt || "");
+    const passwordHash = String(body.passwordHash || "");
     if (!validEmail(email)) return json({ error: "请输入有效邮箱地址" }, 400);
-    if (!validPassword(password)) return json({ error: "密码长度需为 10–128 位" }, 400);
+    if (!validHex(salt, 32) || !validHex(passwordHash, 64)) return json({ error: "密码验证数据无效" }, 400);
     const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
     if (existing) return json({ error: "这个邮箱已经注册，请直接登录" }, 409);
     const id = crypto.randomUUID();
-    const derived = await passwordHash(password);
     try {
-      await env.DB.prepare("INSERT INTO users (id,email,password_salt,password_hash,created_at) VALUES (?,?,?,?,?)").bind(id,email,derived.salt,derived.hash,Date.now()).run();
+      await env.DB.prepare("INSERT INTO users (id,email,password_salt,password_hash,created_at) VALUES (?,?,?,?,?)").bind(id,email,salt,passwordHash,Date.now()).run();
     } catch (e) {
       const duplicate = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
       if (duplicate) return json({ error: "这个邮箱已经注册，请直接登录" }, 409);
@@ -47,19 +41,25 @@ async function handleApi(request, env) {
     }
     return await issueSession(id, email, env);
   }
+  if (request.method === "POST" && url.pathname === "/api/auth/challenge") {
+    let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+    const email = String(body.email || "").trim().toLowerCase();
+    if (!validEmail(email)) return json({ error: "请输入有效邮箱地址" }, 400);
+    const user = await env.DB.prepare("SELECT password_salt FROM users WHERE email = ?").bind(email).first();
+    return json({ salt: user?.password_salt || bytesToHex(randomBytes(16)) });
+  }
   if (request.method === "POST" && url.pathname === "/api/auth/login") {
     let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
     const email = String(body.email || "").trim().toLowerCase();
-    const password = body.password;
-    if (!validEmail(email) || typeof password !== "string" || password.length > 128) return json({ error: "邮箱或密码不正确" }, 401);
+    const passwordHash = String(body.passwordHash || "");
+    if (!validEmail(email) || !validHex(passwordHash, 64)) return json({ error: "邮箱或密码不正确" }, 401);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     const attemptKey = await hash(email + "|" + ip);
     const now = Date.now();
     const attempt = await env.DB.prepare("SELECT attempts,window_started_at,locked_until FROM auth_attempts WHERE attempt_key = ?").bind(attemptKey).first();
     if (attempt?.locked_until > now) return json({ error: "尝试次数过多，请 15 分钟后再试" }, 429);
     const user = await env.DB.prepare("SELECT id,email,password_salt,password_hash FROM users WHERE email = ?").bind(email).first();
-    const check = user ? await passwordHash(password, user.password_salt) : null;
-    if (!user || !sameHash(check.hash, user.password_hash)) {
+    if (!user || !sameHash(passwordHash, user.password_hash)) {
       const inWindow = attempt && now - attempt.window_started_at < 15 * 60 * 1000;
       const attempts = inWindow ? attempt.attempts + 1 : 1;
       const lockedUntil = attempts >= 8 ? now + 15 * 60 * 1000 : 0;
