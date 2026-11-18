@@ -15,6 +15,13 @@
   let mode = 'login';
   let busy = false;
   const session = () => localStorage.getItem(SESSION_KEY);
+  function toHex(bytes) { return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, '0')).join(''); }
+  async function derivePassword(password, saltHex) {
+    const salt = new Uint8Array((saltHex.match(/.{2}/g) || []).map(value => parseInt(value, 16)));
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 310000 }, key, 256);
+    return toHex(bits);
+  }
   function showMessage(text, error = true) { message.textContent = text; message.className = error ? 'auth-message error' : 'auth-message'; }
   function setMode(next) {
     mode = next;
@@ -83,8 +90,21 @@
     if (busy) return;
     busy = true; submit.disabled = true;
     try {
-      const payload = { email: emailInput.value.trim(), password: passwordInput.value };
-      const result = await api(mode === 'login' ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      if (password.length < 10 || password.length > 128) throw new Error('密码长度需为 10–128 位');
+      let result;
+      if (mode === 'register') {
+        const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+        const salt = toHex(saltBytes);
+        const passwordHash = await derivePassword(password, salt);
+        result = await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ email, salt, passwordHash }) });
+      } else {
+        const challenge = await api('/api/auth/challenge', { method: 'POST', body: JSON.stringify({ email }) });
+        const passwordHash = await derivePassword(password, challenge.salt);
+        result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, passwordHash }) });
+      }
+      passwordInput.value = '';
       await enter(result.token, result.user.id);
     } catch (error) { showMessage(error.message); }
     finally { busy = false; submit.disabled = false; }
