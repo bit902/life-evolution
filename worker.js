@@ -1,0 +1,99 @@
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+const bytesToHex = (bytes) => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
+const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
+const hexToBytes = (hex) => new Uint8Array((hex.match(/.{2}/g) || []).map(x => parseInt(x, 16)));
+const hash = async (value) => bytesToHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+async function passwordHash(password, saltHex) {
+  const salt = saltHex ? hexToBytes(saltHex) : randomBytes(16);
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 310000 }, key, 256);
+  return { salt: bytesToHex(salt), hash: bytesToHex(bits) };
+}
+const validEmail = email => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const validPassword = password => typeof password === "string" && password.length >= 10 && password.length <= 128;
+async function authUser(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token || token.length > 200) return null;
+  const tokenHash = await hash(token);
+  const row = await env.DB.prepare("SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?").bind(tokenHash, Date.now()).first();
+  return row || null;
+}
+async function handleApi(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "POST" && url.pathname === "/api/auth/register") {
+    let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = body.password;
+    if (!validEmail(email)) return json({ error: "请输入有效邮箱地址" }, 400);
+    if (!validPassword(password)) return json({ error: "密码长度需为 10–128 位" }, 400);
+    const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+    if (existing) return json({ error: "这个邮箱已经注册，请直接登录" }, 409);
+    const id = crypto.randomUUID();
+    const derived = await passwordHash(password);
+    try {
+      await env.DB.prepare("INSERT INTO users (id,email,password_salt,password_hash,created_at) VALUES (?,?,?,?,?)").bind(id,email,derived.salt,derived.hash,Date.now()).run();
+    } catch (e) {
+      const duplicate = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+      if (duplicate) return json({ error: "这个邮箱已经注册，请直接登录" }, 409);
+      throw e;
+    }
+    return await issueSession(id, email, env);
+  }
+  if (request.method === "POST" && url.pathname === "/api/auth/login") {
+    let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = body.password;
+    if (!validEmail(email) || typeof password !== "string" || password.length > 128) return json({ error: "邮箱或密码不正确" }, 401);
+    const user = await env.DB.prepare("SELECT id,email,password_salt,password_hash FROM users WHERE email = ?").bind(email).first();
+    if (!user) return json({ error: "邮箱或密码不正确" }, 401);
+    const check = await passwordHash(password, user.password_salt);
+    if (check.hash !== user.password_hash) return json({ error: "邮箱或密码不正确" }, 401);
+    return await issueSession(user.id, user.email, env);
+  }
+  if (url.pathname === "/api/auth/me" && request.method === "GET") {
+    const user = await authUser(request, env);
+    return user ? json({ user: { id: user.id, email: user.email } }) : json({ error: "登录已过期" }, 401);
+  }
+  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hash(token)).run();
+    return json({ ok: true });
+  }
+  if (url.pathname === "/api/sync" && request.method === "GET") {
+    const user = await authUser(request, env);
+    if (!user) return json({ error: "请先登录" }, 401);
+    const row = await env.DB.prepare("SELECT data_json, updated_at FROM user_data WHERE user_id = ?").bind(user.id).first();
+    return json({ data: row ? JSON.parse(row.data_json) : null, updatedAt: row?.updated_at || null });
+  }
+  if (url.pathname === "/api/sync" && request.method === "PUT") {
+    const user = await authUser(request, env);
+    if (!user) return json({ error: "请先登录" }, 401);
+    let body; try { body = await request.json(); } catch { return json({ error: "数据格式无效" }, 400); }
+    if (!body || typeof body.data !== "object" || body.data === null || Array.isArray(body.data)) return json({ error: "数据格式无效" }, 400);
+    const serialized = JSON.stringify(body.data);
+    if (serialized.length > 262144) return json({ error: "数据超过 256 KB 限制" }, 413);
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO user_data (user_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at").bind(user.id,serialized,now).run();
+    return json({ ok: true, updatedAt: now });
+  }
+  return json({ error: "Not found" }, 404);
+}
+async function issueSession(id, email, env) {
+  const token = bytesToHex(randomBytes(32));
+  const expires = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at,created_at) VALUES (?,?,?,?)").bind(await hash(token),id,expires,Date.now()).run();
+  return json({ token, expiresAt: expires, user: { id, email } });
+}
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) {
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": url.origin, "access-control-allow-methods": "GET,POST,PUT,OPTIONS", "access-control-allow-headers": "content-type,authorization" } });
+      try { return await handleApi(request, env); }
+      catch (error) { console.error("API error", error); return json({ error: "服务器暂时不可用，请稍后重试" }, 500); }
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
