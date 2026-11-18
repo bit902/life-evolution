@@ -29,7 +29,7 @@
     } catch (e) { console.warn('读取本地数据失败',e); return initial(); }
   }
   function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); $('saveState').textContent='● 本地已保存'; }
+    try { localStorage.setItem(KEY, JSON.stringify(state)); $('saveState').textContent='● 本地已保存'; if (window.LifeSync) window.LifeSync.schedule(state); }
     catch(e) { $('saveState').textContent='● 保存失败'; toast('保存失败：设备存储空间可能不足'); console.error(e); }
   }
   function toast(message) {
