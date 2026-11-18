@@ -12,7 +12,7 @@ const sameHash = (a, b) => {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 };
-const validPassword = password => typeof password === "string" && password.length >= 10 && password.length <= 128;
+const validHex = (value, length) => typeof value === "string" && value.length === length && /^[a-f0-9]+$/i.test(value);
 async function authUser(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token || token.length > 200) return null;
