@@ -12,7 +12,7 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  page.on('dialog', dialog => dialog.accept());
+  page.on('dialog', dialog => dialog.accept().catch(() => {}));
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
   await page.locator('#levelValue').waitFor();
   assert.equal(await page.locator('#levelValue').innerText(), '1');
@@ -55,15 +55,16 @@ try {
   assert.equal(await page.locator('#taskCount').innerText(), '0 / 0 完成');
   await page.locator('#backupBtn').click();
   await page.locator('#importInput').setInputFiles(backupPath);
+  await page.waitForFunction(() => document.querySelector('#journalInput')?.value === '自动化测试日记');
   assert.equal(await page.locator('#journalInput').inputValue(), '自动化测试日记');
   assert.equal(await page.locator('.task-item').count(), 2, 'Imported task list should be restored');
 
   await page.locator('#backupBtn').click();
   await page.locator('#importInput').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1,"xp":"bad","tasks":[],"habits":[]}') });
-  assert.match(await page.locator('#toast').innerText(), /导入失败/);
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('导入失败'));
 
   await page.locator('#importInput').setInputFiles({ name: 'bad-journal.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({version:1,xp:0,tasks:[],habits:[],journal:null,mood:{},stats:{body:1,mind:1,discipline:1,social:1,wealth:1}})) });
-  assert.match(await page.locator('#toast').innerText(), /导入失败/);
+  await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('导入失败'));
 
   const width = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: window.innerWidth }));
   assert.ok(width.body <= width.viewport, `Horizontal overflow: ${JSON.stringify(width)}`);
