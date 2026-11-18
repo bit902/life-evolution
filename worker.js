@@ -12,6 +12,12 @@ async function passwordHash(password, saltHex) {
   return { salt: bytesToHex(salt), hash: bytesToHex(bits) };
 }
 const validEmail = email => typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const sameHash = (a, b) => {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+};
 const validPassword = password => typeof password === "string" && password.length >= 10 && password.length <= 128;
 async function authUser(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
