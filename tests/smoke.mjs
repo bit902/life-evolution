@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 
 const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1'], { stdio: 'ignore' });
 let browser;
@@ -11,6 +12,7 @@ try {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('dialog', dialog => dialog.accept());
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
   await page.locator('#levelValue').waitFor();
   assert.equal(await page.locator('#levelValue').innerText(), '1');
@@ -36,10 +38,34 @@ try {
   await page.locator('#moodButtons button[data-mood="😊"]').click();
   assert.equal(await page.locator('#moodButtons button[data-mood="😊"]').evaluate(el => el.classList.contains('selected')), true);
 
+  await page.locator('#taskInput').fill('<img src=x onerror=alert(1)>');
+  await page.locator('#taskForm button[type=submit]').click();
+  assert.equal(await page.locator('.task-item img').count(), 0, 'Task text must not become executable HTML');
+
+  await page.locator('#backupBtn').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#exportBtn').click();
+  const download = await downloadPromise;
+  const backupPath = await download.path();
+  const backup = JSON.parse(await fs.readFile(backupPath, 'utf8'));
+  assert.equal(backup.version, 1);
+  assert.equal(backup.journal[Object.keys(backup.journal)[0]], '自动化测试日记');
+
+  await page.locator('#resetBtn').click();
+  assert.equal(await page.locator('#taskCount').innerText(), '0 / 0 完成');
+  await page.locator('#backupBtn').click();
+  await page.locator('#importInput').setInputFiles(backupPath);
+  assert.equal(await page.locator('#journalInput').inputValue(), '自动化测试日记');
+  assert.equal(await page.locator('.task-item').count(), 2, 'Imported task list should be restored');
+
+  await page.locator('#backupBtn').click();
+  await page.locator('#importInput').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1,"xp":"bad","tasks":[],"habits":[]}') });
+  assert.match(await page.locator('#toast').innerText(), /导入失败/);
+
   const width = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: window.innerWidth }));
   assert.ok(width.body <= width.viewport, `Horizontal overflow: ${JSON.stringify(width)}`);
   assert.deepEqual(errors, [], 'Unexpected browser page errors');
-  console.log('PASS: initial render, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, mobile overflow, no page errors');
+  console.log('PASS: initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, XSS-safe task text, backup export/import, invalid backup rejection, mobile overflow, no page errors');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
