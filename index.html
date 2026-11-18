@@ -97,7 +97,7 @@
     <p class="dialog-copy">当前版本会自动保存到这台设备。你可以导出 JSON 备份，或从备份文件恢复。</p>
     <button class="primary-button full-button" id="exportBtn">导出数据备份</button>
     <label class="import-label">从备份恢复<input id="importInput" type="file" accept="application/json,.json"></label>
-    <p class="privacy-note">提醒：当前尚未接入跨设备云同步。GitHub 仓库用于保存应用代码，不会自动接收你的个人记录。</p>
+    <p class="privacy-note">云同步需要完成 Cloudflare 数据库配置后启用。个人数据按账号隔离；GitHub 备份启用后只保存加密副本。</p>
     <button class="text-button danger-text" id="resetBtn">清空本机数据</button>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
