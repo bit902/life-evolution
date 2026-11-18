@@ -17,8 +17,15 @@
       const raw = localStorage.getItem(KEY);
       if (!raw) return initial();
       const parsed = JSON.parse(raw);
-      if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.habits)) return initial();
-      return {...initial(), ...parsed, stats:{...initial().stats,...(parsed.stats||{})}};
+      if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.habits) || !Number.isFinite(parsed.xp) || parsed.xp < 0) return initial();
+      const base = initial();
+      const categories = ['body','mind','discipline','social','wealth'];
+      const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+      const tasks = parsed.tasks.filter(t => t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.done === 'boolean' && categories.includes(t.category) && typeof t.createdAt === 'string');
+      const habits = parsed.habits.filter(h => h && typeof h.id === 'string' && typeof h.name === 'string' && Array.isArray(h.checks) && h.checks.every(d => typeof d === 'string'));
+      const stats = {...base.stats};
+      if (isRecord(parsed.stats)) categories.forEach(key => { if (Number.isFinite(parsed.stats[key])) stats[key] = Math.min(99, Math.max(1, parsed.stats[key])); });
+      return {...base, ...parsed, xp: Math.floor(parsed.xp), tasks, habits, journal: isRecord(parsed.journal) ? parsed.journal : {}, mood: isRecord(parsed.mood) ? parsed.mood : {}, stats};
     } catch (e) { console.warn('读取本地数据失败',e); return initial(); }
   }
   function persist() {
