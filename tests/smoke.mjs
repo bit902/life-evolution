@@ -64,8 +64,25 @@ try {
 
   const width = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: window.innerWidth }));
   assert.ok(width.body <= width.viewport, `Horizontal overflow: ${JSON.stringify(width)}`);
+  await page.locator('#backupBtn').click();
+  await page.locator('#importInput').setInputFiles({ name: 'bad-journal.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({version:1,xp:0,tasks:[],habits:[],journal:null,mood:{},stats:{body:1,mind:1,discipline:1,social:1,wealth:1}})) });
+  assert.match(await page.locator('#toast').innerText(), /导入失败/);
+
+  const width = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: window.innerWidth }));
+  assert.ok(width.body <= width.viewport, `Horizontal overflow: ${JSON.stringify(width)}`);
   assert.deepEqual(errors, [], 'Unexpected browser page errors');
-  console.log('PASS: initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, XSS-safe task text, backup export/import, invalid backup rejection, mobile overflow, no page errors');
+
+  const corruptContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const corruptPage = await corruptContext.newPage();
+  const corruptErrors = [];
+  corruptPage.on('pageerror', error => corruptErrors.push(error.message));
+  await corruptPage.addInitScript(() => localStorage.setItem('life-evolution-v1', JSON.stringify({version:1,xp:0,tasks:[],habits:[],journal:null,mood:null,stats:null})));
+  await corruptPage.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
+  assert.equal(await corruptPage.locator('#levelValue').innerText(), '1');
+  assert.deepEqual(corruptErrors, [], 'Corrupt local storage must not crash the app');
+  await corruptContext.close();
+
+  console.log('PASS: initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, XSS-safe task text, backup export/import, invalid backup rejection, corrupt local-storage recovery, mobile overflow, no page errors');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
