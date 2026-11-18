@@ -2,6 +2,7 @@
   'use strict';
   const SESSION_KEY = 'life-evolution-session-v1';
   const DATA_KEY = 'life-evolution-v1';
+  const OWNER_KEY = 'life-evolution-account-owner-v1';
   const screen = document.getElementById('authScreen');
   const form = document.getElementById('authForm');
   const title = document.getElementById('authTitle');
@@ -52,20 +53,24 @@
       document.body.appendChild(script);
     }
   }
-  async function syncOnLogin() {
+  async function syncOnLogin(userId) {
     const remote = await api('/api/sync', { method: 'GET' });
     let local = null;
     try { local = JSON.parse(localStorage.getItem(DATA_KEY) || 'null'); } catch {}
+    const previousOwner = localStorage.getItem(OWNER_KEY);
     if (remote.data) {
       localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
-    } else if (local && local.version === 1) {
+    } else if (local && local.version === 1 && (!previousOwner || previousOwner === userId)) {
       await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
+    } else if (previousOwner && previousOwner !== userId) {
+      localStorage.removeItem(DATA_KEY);
     }
+    localStorage.setItem(OWNER_KEY, userId);
   }
-  async function enter(token) {
+  async function enter(token, userId) {
     localStorage.setItem(SESSION_KEY, token);
     try {
-      await syncOnLogin();
+      await syncOnLogin(userId);
       loadApp();
     } catch (error) {
       localStorage.removeItem(SESSION_KEY);
@@ -80,7 +85,7 @@
     try {
       const payload = { email: emailInput.value.trim(), password: passwordInput.value };
       const result = await api(mode === 'login' ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
-      await enter(result.token);
+      await enter(result.token, result.user.id);
     } catch (error) { showMessage(error.message); }
     finally { busy = false; submit.disabled = false; }
   });
@@ -88,8 +93,8 @@
     setMode('login');
     if (!session()) return;
     try {
-      await api('/api/auth/me', { method: 'GET' });
-      await syncOnLogin();
+      const me = await api('/api/auth/me', { method: 'GET' });
+      await syncOnLogin(me.user.id);
       loadApp();
     } catch {
       localStorage.removeItem(SESSION_KEY);
