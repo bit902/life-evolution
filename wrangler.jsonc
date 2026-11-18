@@ -3,6 +3,7 @@
   "name": "life-evolution",
   "main": "worker.js",
   "compatibility_date": "2026-11-19",
+  "triggers": { "crons": ["0 3 * * *"] },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
