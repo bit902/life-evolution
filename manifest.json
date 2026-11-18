@@ -1,0 +1,14 @@
+{
+  "name": "人生进化 · Life Evolution",
+  "short_name": "人生进化",
+  "description": "把每天的行动变成经验与成长",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0f18",
+  "theme_color": "#10131d",
+  "icons": [
+    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
