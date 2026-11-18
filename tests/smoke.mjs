@@ -9,6 +9,12 @@ try {
   await new Promise(resolve => setTimeout(resolve, 900));
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  await context.addInitScript(() => localStorage.setItem('life-evolution-session-v1', 'test-session'));
+  await context.route('**/api/**', route => {
+    const url = route.request().url();
+    const body = url.endsWith('/api/auth/me') ? { user: { id: 'test-user', email: 'test@example.com' } } : { data: null, ok: true };
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -78,6 +84,8 @@ try {
   assert.deepEqual(errors, [], 'Unexpected browser page errors');
 
   const corruptContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await corruptContext.addInitScript(() => localStorage.setItem('life-evolution-session-v1', 'test-session'));
+  await corruptContext.route('**/api/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.request().url().endsWith('/api/auth/me') ? { user: { id: 'test-user', email: 'test@example.com' } } : { data: null }) }));
   const corruptPage = await corruptContext.newPage();
   const corruptErrors = [];
   corruptPage.on('pageerror', error => corruptErrors.push(error.message));
@@ -88,6 +96,8 @@ try {
   await corruptContext.close();
 
   const cappedContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await cappedContext.addInitScript(() => localStorage.setItem('life-evolution-session-v1', 'test-session'));
+  await cappedContext.route('**/api/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.request().url().endsWith('/api/auth/me') ? { user: { id: 'test-user', email: 'test@example.com' } } : { data: null }) }));
   const cappedPage = await cappedContext.newPage();
   await cappedPage.addInitScript(() => localStorage.setItem('life-evolution-v1', JSON.stringify({version:1,xp:0,tasks:[],habits:[],journal:{},mood:{},stats:{body:99,mind:1,discipline:1,social:1,wealth:1},unlocked:[]})));
   await cappedPage.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
