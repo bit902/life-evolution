@@ -114,7 +114,7 @@ async function runEncryptedBackup(env) {
     console.log("Encrypted backup is not configured; skipping scheduled backup.");
     return;
   }
-  const result = await env.DB.prepare("SELECT users.id, users.email, user_data.data_json, user_data.updated_at FROM users LEFT JOIN user_data ON user_data.user_id = users.id ORDER BY users.id").all();
+  const result = await env.DB.prepare("SELECT users.id, users.email, users.password_salt, users.password_hash, user_data.data_json, user_data.updated_at FROM users LEFT JOIN user_data ON user_data.user_id = users.id ORDER BY users.id").all();
   const archive = JSON.stringify({ version: 1, createdAt: new Date().toISOString(), accounts: result.results || [] });
   if (archive.length > 5 * 1024 * 1024) throw new Error("Backup archive exceeds the 5 MB safety limit.");
   const rawKey = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.BACKUP_KEY));
@@ -135,7 +135,11 @@ async function runEncryptedBackup(env) {
 }
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runEncryptedBackup(env).catch(error => console.error("Scheduled encrypted backup failed", error)));
+    ctx.waitUntil((async () => {
+      await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(Date.now()).run();
+      await env.DB.prepare("DELETE FROM auth_attempts WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run();
+      await runEncryptedBackup(env);
+    })().catch(error => console.error("Scheduled maintenance/backup failed", error)));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
