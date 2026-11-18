@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131d">
+  <meta name="description" content="人生进化：把每天的行动变成经验与成长。">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <title>人生进化 · Life Evolution</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="人生进化首页"><span class="brand-mark">✦</span><span>人生进化</span></a>
+      <div class="top-actions"><span class="save-state" id="saveState">● 本地已保存</span><button class="icon-button" id="backupBtn" aria-label="数据备份" title="数据备份">↥</button></div>
+    </header>
+
+    <main>
+      <section class="hero-panel">
+        <div class="hero-glow"></div>
+        <div class="hero-topline"><span class="eyebrow">YOUR LIFE · YOUR QUEST</span><span class="date-chip" id="todayLabel"></span></div>
+        <div class="hero-content">
+          <div class="avatar-frame"><div class="avatar">⚔️</div><span class="online-dot"></span></div>
+          <div class="hero-identity"><p class="muted-label">冒险者</p><h1>进化者</h1><p class="rank-label" id="rankLabel">见习者 · LV.1</p></div>
+          <div class="level-orb"><span>LV</span><strong id="levelValue">1</strong></div>
+        </div>
+        <div class="xp-row"><span>经验值 XP</span><strong id="xpText">0 / 100</strong></div>
+        <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+        <p class="next-level" id="nextLevelText">再获得 100 XP 即可升级</p>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading"><div><span class="eyebrow">CHARACTER STATUS</span><h2>角色属性</h2></div><span class="section-note">持续行动，提升能力</span></div>
+        <div class="stats-grid" id="statsGrid">
+          <article class="stat-card"><span class="stat-icon">💪</span><span class="stat-name">体能</span><strong id="stat-body">1</strong><div class="stat-meter"><i></i></div></article>
+          <article class="stat-card"><span class="stat-icon">🧠</span><span class="stat-name">智力</span><strong id="stat-mind">1</strong><div class="stat-meter"><i></i></div></article>
+          <article class="stat-card"><span class="stat-icon">🛡️</span><span class="stat-name">纪律</span><strong id="stat-discipline">1</strong><div class="stat-meter"><i></i></div></article>
+          <article class="stat-card"><span class="stat-icon">🤝</span><span class="stat-name">社交</span><strong id="stat-social">1</strong><div class="stat-meter"><i></i></div></article>
+          <article class="stat-card"><span class="stat-icon">💎</span><span class="stat-name">财富</span><strong id="stat-wealth">1</strong><div class="stat-meter"><i></i></div></article>
+        </div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading"><div><span class="eyebrow">DAILY QUESTS</span><h2>今日任务</h2></div><span class="counter-pill" id="taskCount">0 / 0 完成</span></div>
+        <form class="add-task-form" id="taskForm">
+          <input id="taskInput" maxlength="60" placeholder="添加一个今天要完成的任务…" autocomplete="off" required>
+          <select id="taskCategory" aria-label="任务属性"><option value="discipline">纪律</option><option value="body">体能</option><option value="mind">智力</option><option value="social">社交</option><option value="wealth">财富</option></select>
+          <button class="primary-button" type="submit">＋ 添加</button>
+        </form>
+        <div class="task-list" id="taskList"></div>
+      </section>
+
+      <section class="section-block">
+        <div class="section-heading"><div><span class="eyebrow">DAILY HABITS</span><h2>习惯养成</h2></div><span class="section-note">每天积累一点</span></div>
+        <form class="add-habit-form" id="habitForm"><input id="habitInput" maxlength="40" placeholder="添加一个想养成的习惯…" required><button class="outline-button" type="submit">添加习惯</button></form>
+        <div class="habit-list" id="habitList"></div>
+      </section>
+
+      <section class="section-block journal-section">
+        <div class="section-heading"><div><span class="eyebrow">DAILY LOG</span><h2>今日记录</h2></div><span class="section-note">记录也是一种成长</span></div>
+        <div class="mood-picker"><span>今天的状态</span><div id="moodButtons"><button type="button" data-mood="😊" aria-label="开心">😊</button><button type="button" data-mood="😌" aria-label="平静">😌</button><button type="button" data-mood="😐" aria-label="一般">😐</button><button type="button" data-mood="😓" aria-label="疲惫">😓</button><button type="button" data-mood="😔" aria-label="低落">😔</button></div></div>
+        <textarea id="journalInput" rows="4" maxlength="1200" placeholder="今天做得好的事、遇到的挑战、明天想改进的地方……"></textarea>
+        <div class="journal-footer"><span id="journalHint">内容自动保存在当前设备</span><button class="primary-button" id="saveJournalBtn" type="button">保存记录</button></div>
+      </section>
+
+      <section class="section-block achievements-section">
+        <div class="section-heading"><div><span class="eyebrow">ACHIEVEMENTS</span><h2>成就徽章</h2></div><span class="section-note" id="achievementCount">0 / 4 解锁</span></div>
+        <div class="achievement-grid" id="achievementGrid"></div>
+      </section>
+
+      <footer class="app-footer"><span>人生进化 · V1.0</span><span>每一次行动，都在升级。</span></footer>
+    </main>
+  </div>
+
+  <dialog id="backupDialog" class="backup-dialog">
+    <div class="dialog-head"><div><span class="eyebrow">DATA CENTER</span><h2>数据管理</h2></div><button class="icon-button" id="closeBackup" aria-label="关闭">×</button></div>
+    <p class="dialog-copy">当前版本会自动保存到这台设备。你可以导出 JSON 备份，或从备份文件恢复。</p>
+    <button class="primary-button full-button" id="exportBtn">导出数据备份</button>
+    <label class="import-label">从备份恢复<input id="importInput" type="file" accept="application/json,.json"></label>
+    <p class="privacy-note">提醒：当前尚未接入跨设备云同步。GitHub 仓库用于保存应用代码，不会自动接收你的个人记录。</p>
+    <button class="text-button danger-text" id="resetBtn">清空本机数据</button>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+  <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
+</body>
+</html>
