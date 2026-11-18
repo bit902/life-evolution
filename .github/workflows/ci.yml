@@ -1,0 +1,33 @@
+name: Life Evolution CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Validate manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); console.log('manifest.json OK')"
+      - name: Check required app files
+        run: |
+          test -s index.html
+          test -s styles.css
+          test -s app.js
+          test -s manifest.json
+          test -s sw.js
+      - name: Check required UI hooks
+        run: |
+          for id in levelValue xpText xpFill taskForm taskList habitForm habitList journalInput achievementGrid backupDialog; do
+            grep -q "id=\"$id\"" index.html || { echo "Missing UI id: $id"; exit 1; }
+          done
