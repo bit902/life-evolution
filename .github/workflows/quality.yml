@@ -1,0 +1,31 @@
+name: Life Evolution Quality Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check JavaScript syntax
+        run: node --check app.js
+      - name: Validate PWA manifest JSON
+        run: python -m json.tool manifest.json > /dev/null
+      - name: Check required app files
+        run: |
+          test -s index.html
+          test -s styles.css
+          test -s app.js
+          test -s manifest.json
+          test -s sw.js
+      - name: Check referenced local assets
+        run: |
+          grep -q 'href="./styles.css"' index.html
+          grep -q 'src="./app.js"' index.html
+          grep -q 'href="./manifest.json"' index.html
