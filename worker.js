@@ -103,7 +103,40 @@ async function issueSession(id, email, env) {
   await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at,created_at) VALUES (?,?,?,?)").bind(await hash(token),id,expires,Date.now()).run();
   return json({ token, expiresAt: expires, user: { id, email } });
 }
+
+function toBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+async function runEncryptedBackup(env) {
+  if (!env.GITHUB_TOKEN || !env.BACKUP_KEY) {
+    console.log("Encrypted backup is not configured; skipping scheduled backup.");
+    return;
+  }
+  const result = await env.DB.prepare("SELECT users.id, users.email, user_data.data_json, user_data.updated_at FROM users LEFT JOIN user_data ON user_data.user_id = users.id ORDER BY users.id").all();
+  const archive = JSON.stringify({ version: 1, createdAt: new Date().toISOString(), accounts: result.results || [] });
+  if (archive.length > 5 * 1024 * 1024) throw new Error("Backup archive exceeds the 5 MB safety limit.");
+  const rawKey = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.BACKUP_KEY));
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
+  const iv = randomBytes(12);
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(archive));
+  const encryptedFile = JSON.stringify({ version: 1, algorithm: "AES-256-GCM", iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(cipher)) });
+  const apiUrl = "https://api.github.com/repos/bit902/life-evolution/contents/backups/life-evolution.enc.json";
+  const headers = { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "life-evolution-backup" };
+  const current = await fetch(apiUrl, { headers });
+  let sha;
+  if (current.ok) sha = (await current.json()).sha;
+  else if (current.status !== 404) throw new Error("GitHub backup read failed: " + current.status);
+  const content = toBase64(new TextEncoder().encode(encryptedFile));
+  const saved = await fetch(apiUrl, { method: "PUT", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ message: "Automated encrypted user data backup", content, ...(sha ? { sha } : {}) }) });
+  if (!saved.ok) throw new Error("GitHub backup write failed: " + saved.status);
+  console.log("Encrypted GitHub backup completed.");
+}
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runEncryptedBackup(env).catch(error => console.error("Scheduled encrypted backup failed", error)));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
