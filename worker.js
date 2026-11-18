@@ -114,9 +114,10 @@ async function runEncryptedBackup(env) {
     console.log("Encrypted backup is not configured; skipping scheduled backup.");
     return;
   }
+  if (new TextEncoder().encode(env.BACKUP_KEY).length < 32) throw new Error("BACKUP_KEY must contain at least 32 bytes.");
   const result = await env.DB.prepare("SELECT users.id, users.email, users.password_salt, users.password_hash, user_data.data_json, user_data.updated_at FROM users LEFT JOIN user_data ON user_data.user_id = users.id ORDER BY users.id").all();
   const archive = JSON.stringify({ version: 1, createdAt: new Date().toISOString(), accounts: result.results || [] });
-  if (archive.length > 5 * 1024 * 1024) throw new Error("Backup archive exceeds the 5 MB safety limit.");
+  if (archive.length > 1024 * 1024) throw new Error("Backup archive exceeds the 1 MB free-tier safety limit.");
   const rawKey = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.BACKUP_KEY));
   const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
   const iv = randomBytes(12);
