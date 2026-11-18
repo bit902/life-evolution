@@ -109,7 +109,30 @@ try {
   assert.equal(await cappedPage.locator('#stat-body').innerText(), '99', 'Undo must not reduce a stat that was already capped');
   await cappedContext.close();
 
-  console.log('PASS: initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, persistent achievements, XSS-safe task text, backup export/import, invalid backup rejection, corrupt local-storage recovery, capped-stat rollback, mobile overflow, no page errors');
+  const authContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await authContext.route('**/api/**', route => {
+    const url = route.request().url();
+    let body = { ok: true };
+    if (url.endsWith('/api/auth/register')) body = { token: 'registration-test-token', user: { id: 'new-user', email: 'new@example.com' } };
+    else if (url.endsWith('/api/sync') && route.request().method() === 'GET') body = { data: null };
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  const authPage = await authContext.newPage();
+  const authErrors = [];
+  authPage.on('pageerror', error => authErrors.push(error.message));
+  await authPage.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
+  assert.equal(await authPage.locator('#authScreen').isVisible(), true, 'New visitors should see the login screen');
+  assert.equal(await authPage.locator('.app-shell').isVisible(), false, 'App data must stay hidden before login');
+  await authPage.locator('#authSwitch').click();
+  await authPage.locator('#authEmail').fill('new@example.com');
+  await authPage.locator('#authPassword').fill('A-strong-test-password-123');
+  await authPage.locator('#authSubmit').click();
+  await authPage.locator('#levelValue').waitFor();
+  assert.equal(await authPage.locator('#authScreen').isVisible(), false, 'Registration should enter the app after session creation');
+  assert.deepEqual(authErrors, [], 'Registration flow should not throw browser errors');
+  await authContext.close();
+
+  console.log('PASS: registration flow, initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, persistent achievements, XSS-safe task text, backup export/import, invalid backup rejection, corrupt local-storage recovery, capped-stat rollback, mobile overflow, no page errors');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
