@@ -18,3 +18,9 @@ CREATE TABLE IF NOT EXISTS user_data (
   data_json TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS auth_attempts (
+  attempt_key TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL,
+  window_started_at INTEGER NOT NULL,
+  locked_until INTEGER NOT NULL DEFAULT 0
+);
