@@ -34,6 +34,8 @@
   function loadApp() {
     screen.hidden = true;
     shell.hidden = false;
+    const saveState = document.getElementById('saveState');
+    if (saveState) saveState.textContent = '● 云端已同步';
     const logout = document.getElementById('logoutBtn');
     if (logout && !logout.dataset.bound) {
       logout.dataset.bound = '1';
