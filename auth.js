@@ -34,6 +34,15 @@
   function loadApp() {
     screen.hidden = true;
     shell.hidden = false;
+    const logout = document.getElementById('logoutBtn');
+    if (logout && !logout.dataset.bound) {
+      logout.dataset.bound = '1';
+      logout.addEventListener('click', async () => {
+        try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+        localStorage.removeItem(SESSION_KEY);
+        location.reload();
+      });
+    }
     if (!window.__lifeAppLoaded) {
       window.__lifeAppLoaded = true;
       const script = document.createElement('script');
