@@ -1,0 +1,105 @@
+(() => {
+  'use strict';
+  const SESSION_KEY = 'life-evolution-session-v1';
+  const DATA_KEY = 'life-evolution-v1';
+  const screen = document.getElementById('authScreen');
+  const form = document.getElementById('authForm');
+  const title = document.getElementById('authTitle');
+  const submit = document.getElementById('authSubmit');
+  const switcher = document.getElementById('authSwitch');
+  const message = document.getElementById('authMessage');
+  const emailInput = document.getElementById('authEmail');
+  const passwordInput = document.getElementById('authPassword');
+  const shell = document.querySelector('.app-shell');
+  let mode = 'login';
+  let busy = false;
+  const session = () => localStorage.getItem(SESSION_KEY);
+  function showMessage(text, error = true) { message.textContent = text; message.className = error ? 'auth-message error' : 'auth-message'; }
+  function setMode(next) {
+    mode = next;
+    title.textContent = mode === 'login' ? '欢迎回来' : '创建你的账号';
+    submit.textContent = mode === 'login' ? '登录人生进化' : '注册并开始进化';
+    switcher.textContent = mode === 'login' ? '还没有账号？立即注册' : '已经有账号？返回登录';
+    passwordInput.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    showMessage(mode === 'register' ? '一个邮箱只能注册一个账号。密码至少 10 位。' : '使用注册时的邮箱和密码登录。', false);
+  }
+  async function api(path, options = {}) {
+    const headers = { 'content-type': 'application/json', ...(options.headers || {}) };
+    if (session()) headers.authorization = 'Bearer ' + session();
+    const response = await fetch(path, { ...options, headers });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || '请求失败，请稍后重试');
+    return body;
+  }
+  function loadApp() {
+    screen.hidden = true;
+    shell.hidden = false;
+    if (!window.__lifeAppLoaded) {
+      window.__lifeAppLoaded = true;
+      const script = document.createElement('script');
+      script.src = './app.js';
+      document.body.appendChild(script);
+    }
+  }
+  async function syncOnLogin() {
+    const remote = await api('/api/sync', { method: 'GET' });
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem(DATA_KEY) || 'null'); } catch {}
+    if (remote.data) {
+      localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
+    } else if (local && local.version === 1) {
+      await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
+    }
+  }
+  async function enter(token) {
+    localStorage.setItem(SESSION_KEY, token);
+    try {
+      await syncOnLogin();
+      loadApp();
+    } catch (error) {
+      localStorage.removeItem(SESSION_KEY);
+      throw error;
+    }
+  }
+  switcher.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true; submit.disabled = true;
+    try {
+      const payload = { email: emailInput.value.trim(), password: passwordInput.value };
+      const result = await api(mode === 'login' ? '/api/auth/login' : '/api/auth/register', { method: 'POST', body: JSON.stringify(payload) });
+      await enter(result.token);
+    } catch (error) { showMessage(error.message); }
+    finally { busy = false; submit.disabled = false; }
+  });
+  async function boot() {
+    setMode('login');
+    if (!session()) return;
+    try {
+      await api('/api/auth/me', { method: 'GET' });
+      await syncOnLogin();
+      loadApp();
+    } catch {
+      localStorage.removeItem(SESSION_KEY);
+      showMessage('登录状态已过期，请重新登录。');
+    }
+  }
+  window.LifeSync = {
+    schedule(data) {
+      if (!session()) return;
+      clearTimeout(window.__lifeSyncTimer);
+      window.__lifeSyncTimer = setTimeout(async () => {
+        try {
+          await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data }) });
+          const el = document.getElementById('saveState');
+          if (el) el.textContent = '● 云端已同步';
+        } catch {
+          const el = document.getElementById('saveState');
+          if (el) el.textContent = '● 等待同步';
+        }
+      }, 700);
+    }
+  };
+  boot();
+})();
