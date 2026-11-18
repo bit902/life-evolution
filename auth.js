@@ -48,7 +48,11 @@
     if (logout && !logout.dataset.bound) {
       logout.dataset.bound = '1';
       logout.addEventListener('click', async () => {
-        try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+        try {
+          const local = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+          if (local && local.version === 1) await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
+          await api('/api/auth/logout', { method: 'POST' });
+        } catch {}
         localStorage.removeItem(SESSION_KEY);
         location.reload();
       });
