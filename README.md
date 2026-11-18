@@ -27,7 +27,7 @@ iPhone 优先的 RPG 风格个人成长 PWA。第二阶段代码已加入邮箱 
 - 在 Cloudflare Worker Settings → Variables and Secrets 添加 `GITHUB_TOKEN` 和 `BACKUP_KEY` 两个 Secret。
 - `GITHUB_TOKEN` 只需对 `bit902/life-evolution` 私有仓库授予 Contents: Read and write 权限。
 - `BACKUP_KEY` 使用随机高强度秘密，建议至少 32 字节；只保存在 Cloudflare Secret，不写入代码或仓库。
-- 备份把账号邮箱和数据打包后使用 AES-256-GCM 加密，再更新私有仓库 `backups/life-evolution.enc.json`。
+- 备份把账号邮箱、PBKDF2 密码验证摘要和个人数据打包后使用 AES-256-GCM 加密，再更新私有仓库 `backups/life-evolution.enc.json`。
 - 未配置两个 Secret 时会跳过备份；归档超过 5 MB 时会停止备份并写入 Worker 日志。
 
 ## 上线前注意
