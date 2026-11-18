@@ -1,44 +1,43 @@
 # 人生进化系统 · Life Evolution
 
-iPhone 优先的 RPG 风格个人成长 PWA。第一版包含角色等级与 XP、每日任务、习惯打卡、心情日记、成就徽章、本地自动保存、JSON 导入导出和离线缓存。
+iPhone 优先的 RPG 风格个人成长 PWA。第二阶段代码已加入邮箱 + 密码账号、Cloudflare D1 数据接口、自动云同步和加密 GitHub 备份任务。
 
-## 当前版本边界
+## 账号与数据
 
-- 日常数据保存在当前浏览器的 localStorage 中，操作后自动保存。
-- JSON 备份可从右上角的数据管理入口导出和恢复。
-- GitHub 私有仓库保存应用源代码。
-- **当前尚未接入跨设备云同步，也没有自动把个人数据备份到 GitHub。** 不会把 GitHub 写入凭证放在浏览器端。后续版本需先配置安全的云数据库和服务端备份任务，再启用跨设备同步与自动 Git 备份。
+- 一个邮箱只能注册一个账号；邮箱会去除首尾空格并统一转小写。
+- 密码长度 10–128 位，使用 PBKDF2-SHA-256（310,000 次迭代）加盐哈希保存，不保存明文密码。
+- 登录令牌随机生成，数据库只保存令牌 SHA-256 摘要；登录失败有基于邮箱和 IP 的短时限制。
+- 用户数据按 user_id 隔离，单次同步最大 256 KB。
+- 首次注册/登录时，如果云端没有数据，会把本机现有数据迁移上云；云端已有数据则恢复云端版本。
+- 本机每次保存后自动触发云端同步。
+- 不发送邮箱验证码、不要求购买邮件服务。邮箱尚未验证；当前版本没有密码找回功能，请保管好密码。
+- Cloudflare 免费额度有限；只要不超出免费额度即可零新增费用，但不承诺无限量永久免费。
 
-## 本地运行
+## Cloudflare 部署
 
-使用静态 HTTP 服务打开项目，例如：
+1. 在 Cloudflare 创建 D1 数据库，名称为 `life-evolution-db`。
+2. 在 D1 控制台执行 `schema.sql` 中的 SQL。
+3. 把 D1 数据库 ID 填入 `wrangler.jsonc` 的 `d1_databases[0].database_id`，替换占位文本 `REPLACE_WITH_D1_DATABASE_ID`。
+4. 将 GitHub 仓库连接到 Cloudflare Workers Builds，部署命令使用 `npx wrangler deploy`。
+5. 确认 Worker 绑定名称为 `DB`（D1）和 `ASSETS`（静态资源）。
 
-```bash
-python3 -m http.server 8000
-```
+## GitHub 加密备份
 
-访问 `http://localhost:8000`。PWA 安装和 Service Worker 需要 HTTPS 或 localhost。
+- Worker 每天 UTC 03:00 运行一次自动备份。
+- 在 Cloudflare Worker Settings → Variables and Secrets 添加 `GITHUB_TOKEN` 和 `BACKUP_KEY` 两个 Secret。
+- `GITHUB_TOKEN` 只需对 `bit902/life-evolution` 私有仓库授予 Contents: Read and write 权限。
+- `BACKUP_KEY` 使用随机高强度秘密，建议至少 32 字节；只保存在 Cloudflare Secret，不写入代码或仓库。
+- 备份把账号邮箱和数据打包后使用 AES-256-GCM 加密，再更新私有仓库 `backups/life-evolution.enc.json`。
+- 未配置两个 Secret 时会跳过备份；归档超过 5 MB 时会停止备份并写入 Worker 日志。
 
-## iPhone 安装
+## 上线前注意
 
-部署到 HTTPS 域名后，用 Safari 打开，选择「分享」→「添加到主屏幕」。
+- 代码已提交，但账号功能要等 D1 创建、数据库 ID 填入并成功部署 Worker 后才能使用。
+- 登录邮箱不做所有权验证，密码丢失目前无法自助找回。
+- 第一次注册前，建议先从旧 App 导出 JSON 备份。
+- 不要把 GitHub token 或备份密钥写入仓库。
 
-## 数据格式
+## 测试
 
-应用数据结构版本为 1，备份文件为 UTF-8 JSON。导入会检查版本和关键字段，并在覆盖当前数据前二次确认。
-
-## 首轮测试清单
-
-- [ ] 首次打开显示等级 1、0 XP 和默认习惯
-- [ ] 添加任务、完成任务获得 20 XP
-- [ ] 撤销任务或删除已完成任务时回退 XP 与对应属性
-- [ ] 习惯每日最多打卡一次，获得 10 XP
-- [ ] 心情与日记保存，刷新后仍存在
-- [ ] 导出 JSON 后清空数据，再导入恢复
-- [ ] 手机窄屏布局无横向溢出
-- [ ] 离线重新打开已缓存页面
-- [ ] iOS Safari / 主屏幕模式实际设备验收
-
-## 版本
-
-V1.0 MVP · 初始开发
+- GitHub Actions 会检查 app.js、auth.js、worker.js 语法，并运行 Playwright 浏览器测试。
+- 浏览器测试使用模拟 API；Cloudflare D1 注册、登录、跨设备同步和定时备份仍需部署后实测。
