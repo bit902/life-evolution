@@ -38,6 +38,13 @@ try {
   await page.locator('#moodButtons button[data-mood="😊"]').click();
   assert.equal(await page.locator('#moodButtons button[data-mood="😊"]').evaluate(el => el.classList.contains('selected')), true);
 
+  await page.locator('#taskInput').fill('成就测试任务');
+  await page.locator('#taskForm button[type=submit]').click();
+  await page.locator('.task-item').filter({ hasText: '成就测试任务' }).locator('.task-check').click();
+  assert.equal(await page.locator('.achievement-card.unlocked').count(), 1, 'First completed task should unlock the achievement');
+  await page.locator('.task-item').filter({ hasText: '成就测试任务' }).locator('.delete-button').click();
+  assert.equal(await page.locator('.achievement-card.unlocked').count(), 1, 'Unlocked achievements should remain unlocked after deleting a task');
+
   await page.locator('#taskInput').fill('<img src=x onerror=alert(1)>');
   await page.locator('#taskForm button[type=submit]').click();
   assert.equal(await page.locator('.task-item img').count(), 0, 'Task text must not become executable HTML');
@@ -80,7 +87,19 @@ try {
   assert.deepEqual(corruptErrors, [], 'Corrupt local storage must not crash the app');
   await corruptContext.close();
 
-  console.log('PASS: initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, XSS-safe task text, backup export/import, invalid backup rejection, corrupt local-storage recovery, mobile overflow, no page errors');
+  const cappedContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const cappedPage = await cappedContext.newPage();
+  await cappedPage.addInitScript(() => localStorage.setItem('life-evolution-v1', JSON.stringify({version:1,xp:0,tasks:[],habits:[],journal:{},mood:{},stats:{body:99,mind:1,discipline:1,social:1,wealth:1},unlocked:[]})));
+  await cappedPage.goto('http://127.0.0.1:4173', { waitUntil: 'domcontentloaded' });
+  await cappedPage.locator('#taskInput').fill('属性上限测试');
+  await cappedPage.locator('#taskCategory').selectOption('body');
+  await cappedPage.locator('#taskForm button[type=submit]').click();
+  await cappedPage.locator('.task-item').locator('.task-check').click();
+  await cappedPage.locator('.task-item').locator('.task-check').click();
+  assert.equal(await cappedPage.locator('#stat-body').innerText(), '99', 'Undo must not reduce a stat that was already capped');
+  await cappedContext.close();
+
+  console.log('PASS: initialization, task XP award/reversal, habit XP award/reversal, journal persistence, mood selection, persistent achievements, XSS-safe task text, backup export/import, invalid backup rejection, corrupt local-storage recovery, capped-stat rollback, mobile overflow, no page errors');
 } finally {
   if (browser) await browser.close();
   server.kill('SIGTERM');
