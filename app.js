@@ -55,10 +55,11 @@
   }
   function renderTasks() {
     const list=$('taskList'); list.innerHTML='';
-    const done=state.tasks.filter(t=>t.done).length;
-    $('taskCount').textContent=done+' / '+state.tasks.length+' 完成';
-    if(!state.tasks.length){list.innerHTML='<div class="empty-state">今天还没有任务。添加一项行动，开始积累经验。</div>';return;}
-    state.tasks.forEach(task=>{
+    const todaysTasks=state.tasks.filter(t=>t.createdAt===today());
+    const done=todaysTasks.filter(t=>t.done).length;
+    $('taskCount').textContent=done+' / '+todaysTasks.length+' 完成';
+    if(!todaysTasks.length){list.innerHTML='<div class="empty-state">今天还没有任务。添加一项行动，开始积累经验。</div>';return;}
+    todaysTasks.forEach(task=>{
       const item=document.createElement('div'); item.className='task-item'+(task.done?' done':'');
       const check=document.createElement('button');check.className='task-check';check.type='button';check.textContent=task.done?'✓':'';check.setAttribute('aria-label',task.done?'标记未完成':'完成任务');
       check.addEventListener('click',()=>{task.done=!task.done;if(task.done){awardXP(20,task.category);toast('任务完成 +20 XP');}else{state.xp=Math.max(0,state.xp-20);state.stats[task.category]=Math.max(1,state.stats[task.category]-1);toast('已撤销任务，经验已扣回');}persist();render();});
@@ -94,6 +95,7 @@
   function renderJournal(){
     $('journalInput').value=state.journal[today()]||'';
     const mood=state.mood[today()]||'';document.querySelectorAll('#moodButtons button').forEach(b=>b.classList.toggle('selected',b.dataset.mood===mood));
+    $('journalHint').textContent='点击保存后，记录会保存在这台设备';
   }
   function render(){renderHero();renderTasks();renderHabits();renderAchievements();renderJournal();}
   $('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('taskInput').value.trim();if(!title)return;state.tasks.unshift({id:uid(),title,category:$('taskCategory').value,done:false,createdAt:today()});$('taskInput').value='';persist();render();toast('任务已添加');});
@@ -103,7 +105,7 @@
   $('backupBtn').addEventListener('click',()=>$('backupDialog').showModal());
   $('closeBackup').addEventListener('click',()=>$('backupDialog').close());
   $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='life-evolution-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);toast('备份文件已导出');});
-  $('importInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(parsed.version!==1||!Array.isArray(parsed.tasks)||!Array.isArray(parsed.habits)||typeof parsed.xp!=='number')throw new Error('格式不匹配');if(!confirm('导入会覆盖当前设备上的人生进化数据，确定继续吗？'))return;state={...initial(),...parsed,stats:{...initial().stats,...parsed.stats}};persist();render();$('backupDialog').close();toast('数据恢复成功');}catch(err){toast('导入失败：文件格式无效');}finally{e.target.value='';}});
+  $('importInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(parsed.version!==1||!Array.isArray(parsed.tasks)||!Array.isArray(parsed.habits)||!Number.isFinite(parsed.xp)||parsed.xp<0||!parsed.tasks.every(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&typeof t.done==='boolean'&&['body','mind','discipline','social','wealth'].includes(t.category))||!parsed.habits.every(h=>h&&typeof h.id==='string'&&typeof h.name==='string'&&Array.isArray(h.checks)&&h.checks.every(d=>typeof d==='string')))throw new Error('格式不匹配');if(!confirm('导入会覆盖当前设备上的人生进化数据，确定继续吗？'))return;state={...initial(),...parsed,stats:{...initial().stats,...parsed.stats}};persist();render();$('backupDialog').close();toast('数据恢复成功');}catch(err){toast('导入失败：文件格式无效');}finally{e.target.value='';}});
   $('resetBtn').addEventListener('click',()=>{if(!confirm('确定清空这台设备上的所有人生进化数据吗？此操作不可撤销，建议先导出备份。'))return;state=initial();persist();render();$('backupDialog').close();toast('本机数据已重置');});
   render();
 })();
