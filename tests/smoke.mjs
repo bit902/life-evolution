@@ -142,6 +142,15 @@ try{
  assert.equal(await page.locator('#xpText').innerText(),'35 / 100');
  await page.locator('.habit-item').first().locator('.habit-check').click();
  assert.equal(await page.locator('#xpText').innerText(),'25 / 100');
+ // Unfinished tasks from earlier days must remain actionable.
+ await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('life-evolution-v1'));const d=new Date();d.setDate(d.getDate()-2);s.tasks.unshift({id:'overdue-smoke-task',title:'跨日待办测试',category:'discipline',goalId:'',done:false,createdAt:d.toLocaleDateString('sv-SE')});localStorage.setItem('life-evolution-v1',JSON.stringify(s));});
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#levelValue').waitFor();
+ await page.locator('[data-nav="quests"]').first().click();
+ assert.equal(await page.locator('.task-item').filter({hasText:'跨日待办测试'}).count(),1);
+ await page.locator('.task-item').filter({hasText:'跨日待办测试'}).locator('.task-check').click();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).tasks.find(t=>t.id==='overdue-smoke-task').completedAt),new Date().toLocaleDateString('sv-SE'));
+ await page.locator('.task-item').filter({hasText:'跨日待办测试'}).locator('.delete-button').click();
  // Journal
  await page.locator('[data-nav="journal"]').first().click();
  await page.locator('#journalInput').fill('自动化测试日记');
