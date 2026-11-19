@@ -1,80 +1,140 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#2563eb"><meta name="description" content="筑：把日子过好，把人生一点点筑起来。"><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./styles.css"><title>筑</title></head><body>
-<section class="auth-screen" id="authScreen"><div class="auth-card"><div class="auth-brand"><span>✦</span> 筑</div><span class="eyebrow">YOUR LIFE · YOUR QUEST</span><h1 id="authTitle">欢迎回来</h1><p class="auth-intro">登录后，个人数据将在设备间同步。</p><form id="authForm"><label for="authEmail">邮箱地址</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required><label for="authPassword">密码</label><input id="authPassword" type="password" autocomplete="current-password" minlength="10" maxlength="128" placeholder="至少 10 位" required><p class="auth-hint">密码至少 10 位。请妥善保管，当前版本不提供密码找回。</p><button class="primary-button auth-submit" id="authSubmit" type="submit">登录筑</button></form><p class="auth-message" id="authMessage" aria-live="polite"></p><button class="auth-switch" id="authSwitch" type="button">还没有账号？立即注册</button><p class="auth-privacy">一个邮箱只能注册一个账号。邮箱不会收到验证码；请使用你能长期使用的邮箱。</p></div></section>
-<div class="app-shell" hidden><header class="topbar"><a class="brand" href="#" data-nav="home"><span class="brand-mark">筑</span><span>筑</span></a><div class="top-actions"><span class="save-state" id="saveState">● 本地已保存</span><button class="icon-button" id="moreBtn" type="button" aria-label="更多功能" title="更多功能">☰</button><button class="icon-button avatar-button" id="myBtn" type="button" aria-label="我的" title="我的">我</button></div></header>
-<nav class="main-nav" aria-label="主导航"><button class="nav-item active" data-nav="home"><span>⌂</span>首页</button><button class="nav-item" data-nav="quests"><span>✓</span>计划</button><button class="nav-item" data-nav="fitness"><span>♡</span>健康</button><button class="nav-item" data-nav="finance"><span>￥</span>财务</button><button class="nav-item" data-open-drawer="more"><span>▦</span>更多</button></nav>
-<main>
-<div class="page-view active" data-page="home"><section class="hero-panel"><div class="hero-glow"></div><div class="hero-topline"><span class="eyebrow">YOUR LIFE · YOUR QUEST</span><span class="date-chip" id="todayLabel"></span></div><div class="hero-content"><div class="avatar-frame"><div class="avatar">⚔️</div><span class="online-dot"></span></div><div class="hero-identity"><p class="muted-label">冒险者</p><h1 id="profileDisplayName">进化者</h1><p class="rank-label" id="rankLabel">见习者 · LV.1</p></div><div class="level-orb"><span>LV</span><strong id="levelValue">1</strong></div></div><div class="xp-row"><span>经验值 XP</span><strong id="xpText">0 / 100</strong></div><div class="xp-track"><div class="xp-fill" id="xpFill"></div></div><p class="next-level" id="nextLevelText">再获得 100 XP 即可升级</p></section>
-<section class="daily-quote panel-card" aria-label="每日寄语"><div class="quote-mark">“</div><div><span class="eyebrow">今日寄语</span><p id="dailyQuoteText">每天进步一点点，时间会给你答案。</p><small>把今天过好，就是最好的成长。</small></div><button class="quote-refresh" type="button" id="quoteRefresh" aria-label="换一句寄语">↻</button></section>
-<section class="daily-command panel-card"><div class="section-heading"><div><span class="eyebrow">DAILY COMMAND</span><h2>今日指挥中心</h2></div><span class="section-note" id="focusStatus">写下今天最重要的一件事</span></div><form id="focusForm" class="focus-form"><input id="focusInput" maxlength="100" placeholder="今天最重要的一件事…" autocomplete="off" aria-label="今日最重要的一件事"><button class="primary-button" type="submit">保存</button></form><div class="focus-current" id="focusDisplay">还没有设置今日重点</div><button class="outline-button focus-done" id="focusDoneBtn" type="button" hidden>标记重点完成</button><div class="today-progress"><div class="today-progress-head"><strong>任务与习惯进度</strong><span id="todayProgressText">尚未添加今日任务或习惯</span></div><div class="today-progress-track"><i id="todayProgressFill"></i></div></div></section>
-<section class="section-block"><div class="section-heading"><div><span class="eyebrow">CHARACTER STATUS</span><h2>角色属性</h2></div><span class="section-note">持续行动，提升能力</span></div><div class="stats-grid"><article class="stat-card"><span class="stat-icon">💪</span><span class="stat-name">体能</span><strong id="stat-body">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">🧠</span><span class="stat-name">智力</span><strong id="stat-mind">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">🛡️</span><span class="stat-name">纪律</span><strong id="stat-discipline">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">🤝</span><span class="stat-name">社交</span><strong id="stat-social">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">💎</span><span class="stat-name">财富</span><strong id="stat-wealth">1</strong><div class="stat-meter"><i></i></div></article></div></section>
-<section class="section-block"><div class="section-heading"><div><span class="eyebrow">TODAY AT A GLANCE</span><h2>今日概况</h2></div></div><div class="overview-grid"><button class="overview-card" data-nav="fitness"><span class="overview-icon">💪</span><span>今日训练</span><strong id="homeWorkout">0 次</strong><small>进入健身中心 →</small></button><button class="overview-card" data-nav="finance"><span class="overview-icon">💰</span><span>本月支出</span><strong id="homeExpense">¥0.00</strong><small>进入记账中心 →</small></button><button class="overview-card" data-nav="quests"><span class="overview-icon">⚔️</span><span>今日任务</span><strong id="homeTasks">0 / 0</strong><small>进入任务中心 →</small></button><button class="overview-card" data-nav="journal"><span class="overview-icon">📖</span><span>今日记录</span><strong id="homeJournal">未记录</strong><small>进入日记 →</small></button></div></section></div>
-<div class="page-view" data-page="fitness"><div class="page-title"><span class="eyebrow">FITNESS CENTER</span><h1>健身中心</h1><p>以自重训练建立力量与肌肉，持续记录每一次进步。</p></div><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">12 WEEK PROGRAM</span><h2>12 周自重训练</h2></div><span class="counter-pill" id="trainingWeek">第 1 周</span></div><div class="program-note">每周 3 天，A / B 交替，单次约 35–50 分钟。第 4、8、12 周末减量约 30%。引体向上使用你确认安全的门框顶部横梁。</div><div class="phase-tabs"><button class="phase-tab active" data-phase="1">第 1–4 周</button><button class="phase-tab" data-phase="2">第 5–8 周</button><button class="phase-tab" data-phase="3">第 9–12 周</button></div><div class="workout-switch"><button class="workout-tab active" data-workout="A">训练日 A</button><button class="workout-tab" data-workout="B">训练日 B</button></div><div id="programList" class="program-list"></div><p class="program-footnote">动作组数与次数是训练参考；引体向上按当前能力选择进阶动作。动作质量优先，不做到疼痛或力竭。</p></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">WORKOUT LOG</span><h2>记录本次训练</h2></div></div><form id="workoutForm" class="stack-form"><label>训练类型<select id="workoutType"><option value="A">训练日 A</option><option value="B">训练日 B</option><option value="自由训练">自由训练</option></select></label><label>训练日期<input id="workoutDate" type="date" required></label><label>训练时长（分钟）<input id="workoutDuration" type="number" min="1" max="300" placeholder="例如 40" required></label><div class="exercise-entry"><div class="exercise-entry-heading"><strong>本次动作记录</strong><span>可修改动作名称、组数和每组次数</span></div><div id="exerciseInputs" class="exercise-inputs"></div><button id="addExerciseBtn" class="outline-button add-exercise-button" type="button">＋ 添加动作</button></div><label>训练备注<textarea id="workoutNotes" rows="3" maxlength="500" placeholder="记录动作状态、身体感受或下次调整…"></textarea></label><button class="primary-button" type="submit">保存训练记录 · +25 XP</button></form></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">TRAINING HISTORY</span><h2>训练历史</h2></div><span class="counter-pill" id="workoutTotal">0 次</span></div><div id="workoutHistory" class="record-list"></div></section></div>
-<div class="page-view" data-page="finance"><div class="page-title"><span class="eyebrow">PERSONAL FINANCE</span><h1>记账中心</h1><p>清楚记录每一笔收入与支出，掌握现金流。</p></div><div class="finance-summary"><article><span>本月收入</span><strong id="monthIncome">¥0.00</strong></article><article><span>本月支出</span><strong id="monthExpense">¥0.00</strong></article><article><span>本月结余</span><strong id="monthBalance">¥0.00</strong></article></div>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">ADD TRANSACTION</span><h2>记一笔</h2></div></div><form id="transactionForm" class="stack-form"><div class="segmented"><label><input type="radio" name="txType" value="expense" checked><span>支出</span></label><label><input type="radio" name="txType" value="income"><span>收入</span></label></div><label>金额（元）<input id="txAmount" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00" required></label><label>分类<select id="txCategory"><option value="餐饮">餐饮</option><option value="交通">交通</option><option value="购物">购物</option><option value="居住">居住</option><option value="娱乐">娱乐</option><option value="医疗">医疗</option><option value="学习">学习</option><option value="工资">工资</option><option value="兼职">兼职</option><option value="其他">其他</option></select></label><label>日期<input id="txDate" type="date" required></label><label>备注<input id="txNote" maxlength="80" placeholder="可选"></label><button class="primary-button" type="submit">保存账单</button></form></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">MONTHLY BUDGET</span><h2>月度预算</h2></div></div><form id="budgetForm" class="budget-form"><label>本月支出预算（元）<input id="budgetAmount" type="number" min="0" max="999999999" step="0.01" placeholder="不设置预算可留空"></label><button class="outline-button" type="submit">保存预算</button></form><div class="budget-progress"><div class="budget-track"><i id="budgetFill"></i></div><p id="budgetText">尚未设置预算</p></div></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">TRANSACTION HISTORY</span><h2>账单明细</h2></div><span class="counter-pill" id="transactionTotal">0 笔</span></div><div class="filter-row"><select id="txMonthFilter" aria-label="筛选月份"></select><select id="txTypeFilter" aria-label="筛选类型"><option value="all">全部类型</option><option value="expense">支出</option><option value="income">收入</option></select></div><div id="transactionList" class="record-list"></div></section></div>
-<div class="page-view" data-page="goals"><div class="page-title"><span class="eyebrow">GOAL MANAGEMENT</span><h1>目标管理</h1><p>年度定方向、季度抓重点、每周推进。只管理真正重要的目标。</p></div>
-<div class="goal-summary panel-card"><strong id="goalCount">0 个进行中 · 0 个已完成</strong><span>建议同时推进不超过 8 个目标，避免分散精力。</span></div>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">CREATE A GOAL</span><h2>建立目标</h2></div></div><form id="goalForm" class="stack-form"><label>目标内容<input id="goalTitle" maxlength="100" placeholder="例如：每周训练 3 次" required></label><label>所属维度<select id="goalDimension"><option value="body">身体</option><option value="mind">智力</option><option value="discipline">纪律</option><option value="social">社交</option><option value="wealth">财富</option></select></label><label>目标周期<select id="goalPeriod"><option value="year">年度目标</option><option value="quarter">季度目标</option><option value="week">每周重点</option></select></label><label>截止日期<input id="goalDeadline" type="date" required></label><label>完成目标需要的行动数<input id="goalTargetActions" type="number" min="1" max="1000" value="5" required></label><button class="primary-button" type="submit">建立目标</button></form></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">ACTIVE GOALS</span><h2>目标进度</h2></div></div><div id="goalList" class="goal-list"></div></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">AUTO REVIEW</span><h2>自动调整建议</h2></div><span class="section-note">根据截止日期与进度</span></div><p class="privacy-note">系统只给出调整建议，不会擅自修改你的目标或截止日期。</p><div id="goalReview" class="goal-review-list"></div></section></div>
-<div class="page-view" data-page="quests"><div class="page-title"><span class="eyebrow">QUEST & HABITS</span><h1>任务与习惯</h1><p>把目标拆成今天可以完成的行动。</p></div><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">DAILY QUESTS</span><h2>今日任务</h2></div><span class="counter-pill" id="taskCount">0 / 0 完成</span></div><form class="add-task-form" id="taskForm"><input id="taskInput" maxlength="60" placeholder="添加一个今天要完成的任务…" autocomplete="off" required><select id="taskGoal" aria-label="关联目标"><option value="">不关联目标</option></select><select id="taskCategory" aria-label="任务属性"><option value="discipline">纪律</option><option value="body">体能</option><option value="mind">智力</option><option value="social">社交</option><option value="wealth">财富</option></select><button class="primary-button" type="submit">＋ 添加</button></form><div class="task-list" id="taskList"></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">DAILY HABITS</span><h2>习惯养成</h2></div><span class="section-note">每天积累一点</span></div><form class="add-habit-form" id="habitForm"><input id="habitInput" maxlength="40" placeholder="添加一个想养成的习惯…" required><button class="outline-button" type="submit">添加习惯</button></form><div class="habit-list" id="habitList"></div></section></div>
-<div class="page-view" data-page="journal"><div class="page-title"><span class="eyebrow">JOURNAL & MOOD</span><h1>日记</h1><p>记录今天的想法与状态，历史记录按日期收起。</p></div><section class="panel-card journal-section"><div class="section-heading"><div><span class="eyebrow">DAILY LOG</span><h2>今日记录</h2></div><span class="journal-date" id="journalDate"></span></div><div class="mood-picker"><span>今天的状态</span><div id="moodButtons"><button type="button" data-mood="😊" aria-label="开心">😊</button><button type="button" data-mood="😌" aria-label="平静">😌</button><button type="button" data-mood="😐" aria-label="一般">😐</button><button type="button" data-mood="😓" aria-label="疲惫">😓</button><button type="button" data-mood="😔" aria-label="低落">😔</button></div></div><textarea id="journalInput" rows="6" maxlength="1200" placeholder="今天有什么进展？遇到什么问题？下一步准备做什么？"></textarea><div class="journal-footer"><span id="journalHint">内容自动保存</span><button class="primary-button" id="saveJournalBtn" type="button">保存记录</button></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">QUICK CAPTURE</span><h2>快速记录</h2></div></div><form id="quickForm" class="quick-form"><input id="quickInput" maxlength="240" placeholder="想到什么，快速记下来…" required><button class="primary-button" type="submit">记录</button></form><div id="quickList" class="record-list"></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">PAST NOTES</span><h2>历史日记</h2></div></div><div id="journalHistory" class="record-list"></div></section></div>
-<div class="page-view" data-page="growth"><div class="page-title"><span class="eyebrow">REAL GROWTH TRACKER</span><h1>成长追踪</h1><p>记录真实变化，不用 XP 代替实际进步。</p></div>
-<div class="growth-summary-grid"><article><span>最近体重</span><strong id="growthWeight">尚未记录</strong><small id="growthWaist">腰围 —</small><small id="growthBodyDate">记录身体数据</small></article><article><span>累计学习</span><strong id="growthLearning">0 分钟</strong><small>所有学习记录</small></article><article><span>社交行动</span><strong id="growthSocial">0 次</strong><small>主动交流与关系维护</small></article><article><span>当前净资产</span><strong id="growthNetWorth">尚未记录</strong><small id="growthWealthDate">记录资产和负债</small></article></div>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">WEEKLY REVIEW</span><h2>近 7 天行动回顾</h2></div></div><p class="growth-weekly" id="growthWeekly">正在汇总</p><section class="weekly-review"><div class="weekly-review-heading"><strong>自动周复盘</strong><span id="weeklyReviewPeriod">本周与上周对比</span></div><div id="weeklyReviewStats" class="weekly-review-stats"></div><div class="weekly-review-detail"><strong>目标进度</strong><p id="weeklyReviewGoals">正在汇总</p></div><div class="weekly-review-detail"><strong>待处理任务</strong><p id="weeklyReviewTasks">正在汇总</p></div><div class="weekly-review-next"><strong>下周建议重点</strong><p id="weeklyReviewNext">正在分析</p></div></section><p class="privacy-note">这里只统计系统已有记录和你主动填写的数据，不推测未记录的成长。</p><div class="growth-dimension-list" id="growthDimensions"></div>
-<p class="privacy-note">五维展示的是可观察行动与记录覆盖，不是对真实能力或人格的评分；没有记录不代表没有进步。</p></section><section class="panel-card growth-engine-card"><div class="section-heading"><div><span class="eyebrow">GROWTH INTELLIGENCE</span><h2>五维成长分析</h2></div><span class="section-note">滚动 30 天</span></div><p class="privacy-note">指数衡量可观察行动是否持续，不代表能力高低。数据不足时显示“待积累”，不进行猜测。</p><div id="growthEngine" class="growth-engine-list"></div><div class="growth-next-step"><span class="eyebrow">NEXT BEST ACTION</span><strong id="growthNextTitle">正在分析</strong><p id="growthNextReason">根据已有记录给出最值得做的一步。</p></div><button class="outline-button full-button" id="growthAddNextTask" type="button">把建议加入今日任务</button></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">BODY METRICS</span><h2>身体数据</h2></div></div><form id="bodyGrowthForm" class="stack-form"><label>日期<input id="bodyDate" type="date" required></label><label>体重（kg）<input id="bodyWeight" type="number" min="20" max="500" step="0.1" placeholder="例如 68.5" required></label><label>腰围（cm，可选）<input id="bodyWaist" type="number" min="0" max="300" step="0.1" placeholder="例如 82"></label><button class="primary-button" type="submit">保存身体数据</button></form><p class="privacy-note">建议每周在相近时间测量，避免把日常波动误判为趋势。</p></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">LEARNING LOG</span><h2>学习记录</h2></div></div><form id="learningForm" class="stack-form"><label>日期<input id="learningDate" type="date" required></label><label>学习时长（分钟）<input id="learningMinutes" type="number" min="1" max="1440" step="1" placeholder="例如 30" required></label><label>学习内容<input id="learningTopic" maxlength="100" placeholder="例如：英语听力、编程" required></label><button class="primary-button" type="submit">保存学习记录</button></form></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">SOCIAL ACTION</span><h2>社交行动</h2></div></div><form id="socialForm" class="stack-form"><label>日期<input id="socialDate" type="date" required></label><label>行动类型<select id="socialKind"><option>主动联系</option><option>深入交流</option><option>维护关系</option><option>认识新朋友</option><option>团队协作</option></select></label><label>备注（可选）<input id="socialNote" maxlength="160" placeholder="简单记录，不必写隐私"></label><button class="primary-button" type="submit">保存社交记录</button></form></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">NET WORTH SNAPSHOT</span><h2>资产与负债</h2></div></div><form id="wealthForm" class="stack-form"><label>日期<input id="wealthDate" type="date" required></label><label>总资产（元）<input id="wealthAssets" type="number" min="0" max="1000000000000" step="0.01" placeholder="现金、存款、投资等" required></label><label>总负债（元）<input id="wealthLiabilities" type="number" min="0" max="1000000000000" step="0.01" placeholder="贷款、信用卡欠款等" required></label><button class="primary-button" type="submit">保存资产快照</button></form><p class="privacy-note">资产与负债由你定期汇总填写；本模块不会连接银行或自动读取账户。</p></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">GROWTH HISTORY</span><h2>最近成长记录</h2></div></div><div class="record-list" id="growthHistory"></div></section></div>
-<div class="page-view" data-page="achievements"><div class="page-title"><span class="eyebrow">ACHIEVEMENTS</span><h1>成就与成长</h1><p>每一个里程碑，都值得被记录。</p></div><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">BADGE COLLECTION</span><h2>成就徽章</h2></div><span class="section-note" id="achievementCount">0 / 6 解锁</span></div><div class="achievement-grid" id="achievementGrid"></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">LIFE STATISTICS</span><h2>成长统计</h2></div></div><div class="statistics-grid"><article><span>累计训练</span><strong id="statWorkouts">0</strong></article><article><span>累计记账</span><strong id="statTransactions">0</strong></article><article><span>完成任务</span><strong id="statTasks">0</strong></article><article><span>习惯打卡</span><strong id="statHabits">0</strong></article></div></section></div>
-<div class="page-view" data-page="profile">
-<div class="page-title"><span class="eyebrow">PERSONAL PROFILE</span><h1>个人档案</h1><p>记录人生起点、能力、资源与方向。按需填写，随时修改。</p></div>
-<form id="profileForm" class="profile-form">
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">BASIC IDENTITY</span><h2>基础信息</h2></div></div>
-<div class="profile-grid">
-<label>称呼 / 昵称<input id="profilePreferredName" maxlength="40" autocomplete="nickname"></label>
-<label>出生日期<input id="profileBirthDate" type="date"></label>
-<label>所在城市<input id="profileCity" maxlength="80" autocomplete="address-level2"></label>
-<label>职业 / 当前身份<input id="profileOccupation" maxlength="100"></label>
-<label>学历 / 教育经历<input id="profileEducation" maxlength="160"></label>
-<label class="profile-wide">个人简介<textarea id="profileBio" rows="3" maxlength="1000" placeholder="目前的生活状态、经历与背景…"></textarea></label>
-</div></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">BODY BASELINE</span><h2>身体基础</h2></div></div>
-<div class="profile-grid">
-<label>身高（cm）<input id="profileHeight" inputmode="decimal" maxlength="8" placeholder="例如 175"></label>
-<label>当前 / 起始体重（kg）<input id="profileWeight" inputmode="decimal" maxlength="8" placeholder="例如 68.5"></label>
-<label class="profile-wide">身体情况 / 训练限制<textarea id="profileHealthNotes" rows="3" maxlength="600" placeholder="可选填写身体限制、需要注意的训练事项…"></textarea></label>
-</div></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">SKILLS & CAPABILITIES</span><h2>能力与兴趣</h2></div></div>
-<div class="profile-grid">
-<label>专业技能<textarea id="profileSkills" rows="3" maxlength="800" placeholder="技能、熟练程度、经验…"></textarea></label>
-<label>兴趣爱好<textarea id="profileInterests" rows="3" maxlength="800"></textarea></label>
-<label>个人优势<textarea id="profileStrengths" rows="3" maxlength="800"></textarea></label>
-<label>待提升领域<textarea id="profileWeaknesses" rows="3" maxlength="800"></textarea></label>
-</div></section>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">RESOURCES & LIFE DIRECTION</span><h2>财富与人生方向</h2></div></div>
-<div class="profile-grid">
-<label>收入来源<textarea id="profileIncomeSources" rows="2" maxlength="600"></textarea></label>
-<label>财务目标<textarea id="profileFinancialGoals" rows="2" maxlength="600"></textarea></label>
-<label>核心价值观<textarea id="profileValues" rows="2" maxlength="600"></textarea></label>
-<label>个人原则<textarea id="profilePrinciples" rows="2" maxlength="600"></textarea></label>
-<label class="profile-wide">长期人生目标<textarea id="profileLongTermGoals" rows="3" maxlength="1000" placeholder="身体、智力、财富、纪律、社交，以及你希望成为怎样的人…"></textarea></label>
-<label class="profile-wide">重要关系 / 社交备注<textarea id="profileSocialNotes" rows="3" maxlength="800" placeholder="可记录关系维护重点，不必填写他人敏感信息…"></textarea></label>
-</div></section>
-<div class="profile-actions"><button class="primary-button" type="submit">保存个人档案</button><span id="profileSaveHint" class="privacy-note">所有项目均可留空，保存后自动同步并纳入备份。</span></div>
-</form>
-<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">PROFILE HISTORY</span><h2>档案变更历史</h2></div><span class="counter-pill" id="profileHistoryCount">0 个版本</span></div><p class="privacy-note">每次修改前自动保留上一版本，最多保存 10 个版本；可恢复旧版本。</p><div id="profileHistory" class="record-list"></div></section>
-<section class="panel-card"><p class="privacy-note">隐私提示：档案与其他成长数据一样保存在本机，并随账号同步到云端及包含在备份中。不要填写密码、证件号码、银行卡号等高敏感信息。</p></section>
-</div>
-<div class="page-view" data-page="data"><div class="page-title"><span class="eyebrow">DATA & BACKUP</span><h1>数据中心</h1><p>管理你的成长数据、导出备份或恢复历史数据。</p></div><section class="panel-card account-card"><div class="section-heading"><div><span class="eyebrow">ACCOUNT PROFILE</span><h2>账号信息</h2></div><span class="account-status" id="accountStatus">● 正在读取</span></div><div class="account-email-label">当前登录邮箱</div><strong class="account-email" id="accountEmail">正在读取账号信息…</strong><p class="account-hint">此账号用于隔离并同步你的健身、记账和成长数据。</p></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">BACKUP & RESTORE</span><h2>备份与恢复</h2></div></div><p class="program-note">数据自动保存到当前账号并同步云端。建议定期下载一份 JSON 备份，保存到安全的位置。</p><button class="primary-button full-button" id="exportBtn">导出完整数据备份</button><button class="outline-button full-button" id="exportRecoveryBtn" type="button">导出自动恢复副本</button><p class="privacy-note" id="recoveryBackupHint">正在读取本账号的自动恢复副本…</p><div class="recovery-section-title">自动恢复副本</div><div id="recoveryCenter" class="recovery-center" aria-live="polite"></div><label class="import-label">从备份恢复<input id="importInput" type="file" accept="application/json,.json"></label><p class="privacy-note">恢复会覆盖当前账号全部数据。GitHub 自动备份保存加密副本；导出文件请妥善保管。</p></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">ACCOUNT DATA</span><h2>数据管理</h2></div></div><p class="dialog-copy">数据按账号隔离。清空操作不可撤销，执行前请先导出备份。</p><button class="text-button danger-text" id="resetBtn">清空本账号数据</button></section></div>
-<footer class="app-footer"><span>筑 · 预览版</span><span>把日子过好，把人生一点点筑起来。</span></footer></main></div>
-<div class="drawer-backdrop" id="drawerBackdrop"></div><aside class="app-drawer" id="moreDrawer" aria-label="更多功能" aria-hidden="true"><div class="drawer-heading"><div><span class="eyebrow">EXPLORE</span><h2>更多功能</h2></div><button class="drawer-close" type="button" data-close-drawer aria-label="关闭">×</button></div><div class="drawer-links"><button data-nav="goals">◎ <span>目标管理</span>›</button><button data-nav="growth">↗ <span>成长追踪与学习</span>›</button><button data-nav="journal">▤ <span>日记与复盘</span>›</button><button data-nav="achievements">♛ <span>成就记录</span>›</button></div></aside><aside class="app-drawer" id="myDrawer" aria-label="我的" aria-hidden="true"><div class="drawer-heading"><div><span class="eyebrow">PERSONAL SPACE</span><h2>我的</h2></div><button class="drawer-close" type="button" data-close-drawer aria-label="关闭">×</button></div><div class="drawer-profile"><span class="drawer-avatar">我</span><div><strong id="drawerUserName">个人中心</strong><small>管理个人资料与系统数据</small></div></div><div class="drawer-links"><button data-nav="profile">◉ <span>个人档案</span>›</button><button id="backupBtn" type="button">▣ <span>数据管理与备份</span>›</button><button id="logoutBtn" type="button">⇥ <span>退出登录</span>›</button></div></aside>
-<script>(()=>{const quotes=["每天进步一点点，时间会给你答案。","先把眼前的事做好，远方自然会慢慢清晰。","不必一下子变得很强，只要今天比昨天更进一步。","真正的改变，来自一次次微小而持续的行动。","把日子过好，就是在认真地筑造自己。","开始不必完美，持续比一时的热情更重要。","你不需要追赶别人，只需要稳稳走自己的路。"];const text=document.getElementById("dailyQuoteText");let current=Number(new Date().toISOString().slice(0,10).replace(/-/g,""))%quotes.length;const render=()=>{if(text)text.textContent=quotes[current]};document.getElementById("quoteRefresh")?.addEventListener("click",()=>{current=(current+1)%quotes.length;render()});render();const drawers=[document.getElementById("moreDrawer"),document.getElementById("myDrawer")],backdrop=document.getElementById("drawerBackdrop");function close(){drawers.forEach(d=>{d.classList.remove("open");d.setAttribute("aria-hidden","true")});backdrop?.classList.remove("visible")}function open(which){close();const d=document.getElementById(which==="my"?"myDrawer":"moreDrawer");d?.classList.add("open");d?.setAttribute("aria-hidden","false");backdrop?.classList.add("visible")}document.getElementById("myBtn")?.addEventListener("click",()=>open("my"));document.getElementById("moreBtn")?.addEventListener("click",()=>open("more"));document.querySelectorAll("[data-open-drawer]").forEach(b=>b.addEventListener("click",()=>open(b.dataset.openDrawer)));document.querySelectorAll("[data-close-drawer]").forEach(b=>b.addEventListener("click",close));backdrop?.addEventListener("click",close);document.addEventListener("click",e=>{if(e.target.closest("[data-nav]"))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()})})();</script>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./auth.js"></script><script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { window.addEventListener('load',async()=>{  try{   const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});   registration.update().catch(()=>{});   let refreshing=false;   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;window.location.reload();});  }catch(error){console.warn('应用更新检查失败',error);} });}</script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="筑，把日子过好，把人生一点点筑起来。">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <title>筑</title>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="brand-lockup"><span class="brand-symbol">筑</span><span>筑</span></div>
+      <p class="eyebrow">BUILD YOUR EVERYDAY</p>
+      <h1 id="authTitle">欢迎回来</h1>
+      <p class="muted">把生活安排好，让改变自然发生。</p>
+      <form id="authForm" class="auth-form">
+        <label for="authEmail">邮箱地址</label>
+        <input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required>
+        <label for="authPassword">密码</label>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="10" maxlength="128" placeholder="至少 10 位" required>
+        <button class="button primary full" id="authSubmit" type="submit">登录筑</button>
+      </form>
+      <p class="auth-message" id="authMessage" aria-live="polite"></p>
+      <button class="text-button" id="authSwitch" type="button">还没有账号？立即注册</button>
+    </div>
+  </section>
+
+  <div class="app-shell" hidden>
+    <header class="topbar">
+      <a class="brand-lockup" href="#" data-nav="home" aria-label="筑首页"><span class="brand-symbol">筑</span><span>筑</span></a>
+      <div class="topbar-right"><span class="sync-state" id="saveState">● 本地已保存</span><button class="avatar-button" id="myBtn" type="button" aria-label="个人中心">我</button></div>
+    </header>
+
+    <main class="main-content">
+      <section class="page active" data-page="home">
+        <div class="welcome-row"><div><p class="eyebrow" id="todayLabel"></p><h1>把今天过好。</h1><p class="muted">不必一次改变全部，先做好眼前这一件事。</p></div><span class="today-mark">日常 · 01</span></div>
+        <section class="focus-card">
+          <div class="section-kicker">TODAY'S FOCUS</div><h2>今天最重要的一件事</h2>
+          <form id="focusForm" class="inline-form"><input id="focusInput" maxlength="100" placeholder="写下今天最重要的事…" aria-label="今日重点"><button class="button primary" type="submit">保存</button></form>
+          <div class="focus-current" id="focusDisplay">今天还没有设定重点</div>
+          <button class="text-button" id="focusDoneBtn" type="button" hidden>✓ 标记为已完成</button>
+        </section>
+        <section class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">YOUR DAY</p><h2>今日概况</h2></div><button class="text-button" data-nav="plan">查看计划 →</button></div>
+          <div class="overview-grid">
+            <article class="overview-card"><span class="card-label">待办事项</span><strong id="homeTaskCount">0</strong><span class="card-foot" id="homeTaskHint">从一件小事开始</span></article>
+            <article class="overview-card"><span class="card-label">习惯完成</span><strong id="homeHabitCount">0/0</strong><span class="card-foot">今天的日常练习</span></article>
+            <article class="overview-card"><span class="card-label">运动记录</span><strong id="homeWorkoutCount">0</strong><span class="card-foot">本周训练次数</span></article>
+            <article class="overview-card"><span class="card-label">本月结余</span><strong id="homeBalance">¥0</strong><span class="card-foot">收入减去支出</span></article>
+          </div>
+        </section>
+        <section class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">NEXT UP</p><h2>接下来</h2></div><button class="text-button" data-nav="plan">全部安排 →</button></div>
+          <div class="list-card" id="homeTaskList"><div class="empty-state">还没有安排事项。给今天加一件小事吧。</div></div>
+        </section>
+        <section class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">QUICK CAPTURE</p><h2>快速记录</h2></div></div>
+          <div class="quick-grid"><button class="quick-action" data-quick="task"><span>＋</span><b>记任务</b></button><button class="quick-action" data-quick="journal"><span>✎</span><b>写日记</b></button><button class="quick-action" data-quick="expense"><span>－</span><b>记支出</b></button><button class="quick-action" data-quick="workout"><span>↗</span><b>记运动</b></button></div>
+        </section>
+        <section class="quote-strip"><span class="quote-mark">“</span><div><p id="dailyQuoteText">把今天走稳，明天自然会更远。</p><span>今日寄语</span></div><button id="quoteRefresh" class="icon-plain" type="button" aria-label="换一句">↻</button></section>
+      </section>
+
+      <section class="page" data-page="plan">
+        <div class="page-heading"><p class="eyebrow">MAKE ROOM FOR WHAT MATTERS</p><h1>计划</h1><p class="muted">让重要的事有位置，让日常变得有序。</p></div>
+        <section class="section-block"><div class="section-heading"><h2>今日任务</h2><span class="subtle" id="taskProgress">0 项</span></div>
+          <form id="taskForm" class="entry-form"><input id="taskTitle" maxlength="100" placeholder="添加一项待办…" required><div class="form-row"><input id="taskDate" type="date" aria-label="任务日期"><select id="taskPriority" aria-label="优先级"><option value="normal">普通</option><option value="high">重要</option><option value="low">有空再做</option></select><button class="button primary" type="submit">添加</button></div></form>
+          <div class="filter-row"><button class="filter active" data-task-filter="all">全部</button><button class="filter" data-task-filter="open">待完成</button><button class="filter" data-task-filter="done">已完成</button></div>
+          <div class="list-card" id="taskList"></div>
+        </section>
+        <section class="section-block"><div class="section-heading"><h2>日常习惯</h2><span class="subtle">每天一点点</span></div>
+          <form id="habitForm" class="inline-form"><input id="habitName" maxlength="40" placeholder="添加一个习惯…" required><button class="button secondary" type="submit">添加</button></form>
+          <div class="list-card" id="habitList"></div>
+        </section>
+      </section>
+
+      <section class="page" data-page="health">
+        <div class="page-heading"><p class="eyebrow">TAKE CARE OF YOURSELF</p><h1>健康</h1><p class="muted">记录身体状态，照顾好自己的基础。</p></div>
+        <div class="overview-grid health-overview"><article class="overview-card"><span class="card-label">本周训练</span><strong id="healthWorkoutCount">0</strong><span class="card-foot">次运动</span></article><article class="overview-card"><span class="card-label">最近体重</span><strong id="latestWeight">—</strong><span class="card-foot">kg</span></article></div>
+        <section class="section-block"><div class="section-heading"><h2>训练记录</h2></div><form id="workoutForm" class="entry-form"><div class="form-row"><input id="workoutDate" type="date" required><input id="workoutMinutes" type="number" min="1" max="600" placeholder="时长（分钟）" required></div><input id="workoutType" maxlength="60" placeholder="训练内容，如：力量训练、跑步" required><textarea id="workoutNote" rows="2" maxlength="300" placeholder="简单备注（可选）"></textarea><button class="button primary" type="submit">保存训练</button></form><div class="list-card" id="workoutList"></div></section>
+        <section class="section-block"><div class="section-heading"><h2>身体数据</h2></div><form id="bodyForm" class="entry-form"><div class="form-row"><input id="bodyDate" type="date" required><input id="bodyWeight" type="number" min="20" max="500" step="0.1" placeholder="体重 kg" required></div><input id="bodyNote" maxlength="120" placeholder="状态备注（可选）"><button class="button secondary" type="submit">记录体重</button></form><div class="list-card" id="bodyList"></div></section>
+      </section>
+
+      <section class="page" data-page="finance">
+        <div class="page-heading"><p class="eyebrow">KNOW WHERE IT GOES</p><h1>财务</h1><p class="muted">看清收支，让每一笔钱都有记录。</p></div>
+        <div class="money-summary"><div><span>本月收入</span><strong id="monthIncome">¥0.00</strong></div><div><span>本月支出</span><strong id="monthExpense">¥0.00</strong></div><div><span>本月结余</span><strong id="monthNet">¥0.00</strong></div></div>
+        <section class="section-block"><div class="section-heading"><h2>快速记账</h2></div><form id="financeForm" class="entry-form"><div class="form-row"><select id="financeType"><option value="expense">支出</option><option value="income">收入</option></select><input id="financeAmount" type="number" min="0.01" max="99999999" step="0.01" placeholder="金额（元）" required></div><div class="form-row"><input id="financeCategory" maxlength="30" placeholder="分类，如：餐饮" required><input id="financeDate" type="date" required></div><input id="financeNote" maxlength="100" placeholder="备注（可选）"><button class="button primary" type="submit">保存账单</button></form><div class="section-heading compact"><h2>最近账单</h2></div><div class="list-card" id="financeList"></div></section>
+      </section>
+
+      <section class="page" data-page="more">
+        <div class="page-heading"><p class="eyebrow">YOUR PERSONAL SPACE</p><h1>更多</h1><p class="muted">把学习、记录和生活安排放在顺手的地方。</p></div>
+        <div class="more-grid">
+          <button class="more-tile" data-nav="journal"><span>✎</span><b>日记与记录</b><small>留住每天发生的事</small></button>
+          <button class="more-tile" data-nav="learning"><span>⌁</span><b>学习与知识</b><small>积累输入与思考</small></button>
+          <button class="more-tile" data-nav="life"><span>⌂</span><b>生活事务</b><small>购物、家务和杂事</small></button>
+          <button class="more-tile" data-nav="growth"><span>↗</span><b>成长概览</b><small>看见持续行动</small></button>
+        </div>
+      </section>
+
+      <section class="page" data-page="journal">
+        <div class="page-heading"><p class="eyebrow">A PLACE TO REMEMBER</p><h1>日记与记录</h1><p class="muted">不需要写得完整，真实记录就好。</p></div>
+        <form id="journalForm" class="entry-form"><input id="journalDate" type="date" required><input id="journalTitle" maxlength="80" placeholder="给今天的记录起个标题（可选）"><textarea id="journalText" rows="5" maxlength="3000" placeholder="今天发生了什么？有什么想法？"></textarea><button class="button primary" type="submit">保存日记</button></form>
+        <div class="section-heading"><h2>过往记录</h2></div><div class="journal-list" id="journalList"></div>
+      </section>
+
+      <section class="page" data-page="learning">
+        <div class="page-heading"><p class="eyebrow">KEEP LEARNING</p><h1>学习与知识</h1><p class="muted">把学到的东西，变成自己的能力。</p></div>
+        <form id="learningForm" class="entry-form"><input id="learningDate" type="date" required><input id="learningTopic" maxlength="100" placeholder="今天学了什么？" required><div class="form-row"><input id="learningMinutes" type="number" min="1" max="1440" placeholder="学习分钟数" required><button class="button primary" type="submit">保存</button></div><textarea id="learningNote" rows="3" maxlength="500" placeholder="关键收获（可选）"></textarea></form><div class="list-card" id="learningList"></div>
+      </section>
+
+      <section class="page" data-page="life">
+        <div class="page-heading"><p class="eyebrow">LIFE ADMIN</p><h1>生活事务</h1><p class="muted">把琐事放进清单，不必一直记在脑子里。</p></div>
+        <form id="lifeForm" class="inline-form"><input id="lifeTitle" maxlength="100" placeholder="添加购物、家务或生活事项…" required><button class="button primary" type="submit">添加</button></form><div class="list-card" id="lifeList"></div>
+      </section>
+
+      <section class="page" data-page="growth">
+        <div class="page-heading"><p class="eyebrow">SMALL STEPS ADD UP</p><h1>成长概览</h1><p class="muted">成长不是额外的任务，而是日常行动留下的结果。</p></div>
+        <div class="growth-grid"><article><span>身体</span><strong id="growthHealth">0</strong><small>训练记录</small></article><article><span>智力</span><strong id="growthMind">0</strong><small>学习记录</small></article><article><span>纪律</span><strong id="growthDiscipline">0</strong><small>完成任务</small></article><article><span>财富</span><strong id="growthWealth">0</strong><small>账单记录</small></article><article><span>生活</span><strong id="growthLife">0</strong><small>生活事项</small></article></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主导航"><button class="nav-button active" data-nav="home"><span>⌂</span><small>首页</small></button><button class="nav-button" data-nav="plan"><span>☷</span><small>计划</small></button><button class="nav-button" data-nav="health"><span>♡</span><small>健康</small></button><button class="nav-button" data-nav="finance"><span>￥</span><small>财务</small></button><button class="nav-button" data-nav="more"><span>▦</span><small>更多</small></button></nav>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="profileDrawer" aria-label="个人中心" aria-hidden="true">
+    <div class="drawer-head"><div><p class="eyebrow">YOUR ACCOUNT</p><h2>个人中心</h2></div><button class="icon-plain" data-close-drawer type="button" aria-label="关闭">×</button></div>
+    <div class="account-card"><div class="avatar-large">我</div><div><strong>我的账户</strong><p id="accountEmail">—</p><small id="accountStatus">● 已登录</small></div></div>
+    <div class="drawer-section"><h3>个人资料</h3><label>怎么称呼你<input id="profileName" maxlength="30" placeholder="输入昵称"></label><label>我的长期方向<textarea id="profileGoal" rows="3" maxlength="300" placeholder="想把生活带向哪里？"></textarea></label><button class="button secondary full" id="profileSave" type="button">保存资料</button></div>
+    <div class="drawer-section"><h3>数据与账户</h3><button class="drawer-link" id="exportData" type="button">导出我的数据 <span>↓</span></button><label class="import-label">导入数据<input id="importData" type="file" accept="application/json,.json"></label><button class="drawer-link danger-text" id="logoutBtn" type="button">退出登录 <span>→</span></button></div>
+    <p class="drawer-foot">筑 · 把日子过好，把人生一点点筑起来。</p>
+  </aside>
+
+  <dialog class="quick-dialog" id="quickDialog"><form method="dialog" class="dialog-head"><strong id="quickDialogTitle">快速记录</strong><button class="icon-plain" aria-label="关闭">×</button></form><div id="quickDialogBody"></div></dialog>
+  <script src="./auth.js"></script>
+  <script src="./sw-register.js" defer onerror="void 0"></script>
+</body>
+</html>
