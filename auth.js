@@ -18,6 +18,8 @@
   let busy = false;
   let pendingData = null;
   let syncTimer = null;
+  let retryTimer = null;
+  let retryDelay = 3000;
   let syncInFlight = null;
   const session = () => localStorage.getItem(SESSION_KEY);
   function toHex(bytes) { return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, '0')).join(''); }
@@ -285,29 +287,45 @@
     const result = await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: snapshot }) });
     localStorage.setItem(LOCAL_UPDATED_KEY, String(result.updatedAt || Date.now()));
   }
+  function scheduleRetry() {
+    if (retryTimer || !session()) return;
+    const delay = retryDelay;
+    retryDelay = Math.min(5 * 60 * 1000, retryDelay * 2);
+    retryTimer = setTimeout(() => {
+      retryTimer = null;
+      flush().catch(() => {});
+    }, delay);
+  }
   async function flush() {
     clearTimeout(syncTimer);
-    if (syncInFlight) await syncInFlight;
+    if (syncInFlight) {
+      try { await syncInFlight; } catch {}
+    }
     if (!pendingData) return;
     const snapshot = pendingData;
     pendingData = null;
-    syncInFlight = uploadSnapshot(snapshot);
+    const request = uploadSnapshot(snapshot);
+    syncInFlight = request;
     try {
-      await syncInFlight;
+      await request;
+      retryDelay = 3000;
       if (pendingData) return await flush();
       setSaveState('● 云端已同步');
     } catch (error) {
-      pendingData = snapshot;
-      setSaveState('● 等待同步');
+      if (!pendingData) pendingData = snapshot;
+      setSaveState('● 等待同步，系统将自动重试');
+      scheduleRetry();
       throw error;
     } finally {
-      syncInFlight = null;
+      if (syncInFlight === request) syncInFlight = null;
     }
   }
   window.LifeSync = {
     schedule(data) {
       if (!session()) return;
       pendingData = JSON.parse(JSON.stringify(data));
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      retryDelay = 3000;
       try {
         saveDailyRecovery(pendingData);
       } catch (error) {
@@ -322,6 +340,12 @@
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && pendingData) flush().catch(() => {});
+  });
+  window.addEventListener('online', () => {
+    if (pendingData) {
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      flush().catch(() => {});
+    }
   });
   window.addEventListener('pagehide', () => {
     if (pendingData) flush().catch(() => {});
