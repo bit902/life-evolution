@@ -14,7 +14,7 @@ function sanitize(raw){
  const stats={...base.stats};if(validRecord(raw.stats))categories.forEach(k=>{if(Number.isFinite(raw.stats[k]))stats[k]=Math.min(99,Math.max(1,Math.floor(raw.stats[k])))});
  const fitness=validRecord(raw.fitness)?raw.fitness:base.fitness;
  const workouts=Array.isArray(fitness.workouts)?fitness.workouts.filter(w=>w&&typeof w.id==='string'&&['A','B','自由训练'].includes(w.type)&&typeof w.date==='string'&&Number.isFinite(w.duration)&&w.duration>0&&w.duration<=300&&typeof w.notes==='string'&&typeof w.createdAt==='string'):base.fitness.workouts;
- const startDate=typeof fitness.startDate==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(fitness.startDate)?fitness.startDate:(workouts.length?[...workouts].sort((a,b)=>a.date.localeCompare(b.date))[0].date:'');
+ const startDate=typeof fitness.startDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(fitness.startDate)?fitness.startDate:(workouts.length?[...workouts].sort((a,b)=>a.date.localeCompare(b.date))[0].date:'');
  const finance=validRecord(raw.finance)?raw.finance:base.finance;
  const transactions=Array.isArray(finance.transactions)?finance.transactions.filter(t=>t&&typeof t.id==='string'&&['income','expense'].includes(t.type)&&Number.isFinite(t.amount)&&t.amount>0&&t.amount<=999999999&&typeof t.category==='string'&&typeof t.date==='string'&&typeof t.note==='string'):base.finance.transactions;
  const budgets={};if(validRecord(finance.budgets))Object.entries(finance.budgets).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&Number.isFinite(v)&&v>=0&&v<=999999999)budgets[m]=v;});
