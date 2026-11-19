@@ -196,7 +196,8 @@ try{
  await page.locator('#saveJournalBtn').click();
  assert.equal(await page.locator('#journalHistory .journal-record').count(),1,'saved journal must appear in history');
  assert.equal(await page.locator('#journalHistory .journal-record summary strong').innerText(),new Date().toLocaleDateString('sv-SE'),'journal history must show saved date');
- assert.equal(await page.locator('#journalHistory .journal-record[open]').count(),0,'journal entries should be collapsed by default');\n assert.match(await page.locator('#journalHint').innerText(),/已保存.*\\d{4}-\\d{2}-\\d{2}/,'saved journal should display its date');
+ assert.equal(await page.locator('#journalHistory .journal-record[open]').count(),0,'journal entries should be collapsed by default');
+ assert.match(await page.locator('#journalHint').innerText(),/已保存.*\\d{4}-\\d{2}-\\d{2}/,'saved journal should display its date');
  await page.locator('#journalHistory .journal-record summary').click();
  assert.equal(await page.locator('#journalHistory .journal-record[open]').count(),1,'journal entry should expand when its date is clicked');
  await page.locator('#quickInput').fill('临时想到的灵感');
