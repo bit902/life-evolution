@@ -5,7 +5,7 @@ const today=()=>new Date().toLocaleDateString('sv-SE');
 const monthNow=()=>today().slice(0,7);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 const categories=['body','mind','discipline','social','wealth'];
-const emptyState=()=>({version:1,xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},quickNotes:[],stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}},dailyFocus:{date:'',title:'',done:false}});
+const emptyState=()=>({version:1,xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},quickNotes:[],stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}},dailyFocus:{date:'',title:'',done:false},growth:{body:[],learning:[],social:[],wealth:[]}});
 function validRecord(v){return v&&typeof v==='object'&&!Array.isArray(v);}
 function sanitize(raw){
  const base=emptyState();if(!validRecord(raw)||raw.version!==1||!Array.isArray(raw.tasks)||!Array.isArray(raw.habits)||!Number.isFinite(raw.xp)||raw.xp<0)throw new Error('数据格式无效');
@@ -15,10 +15,16 @@ function sanitize(raw){
  const fitness=validRecord(raw.fitness)?raw.fitness:base.fitness;
  const workouts=Array.isArray(fitness.workouts)?fitness.workouts.filter(w=>w&&typeof w.id==='string'&&['A','B','自由训练'].includes(w.type)&&typeof w.date==='string'&&Number.isFinite(w.duration)&&w.duration>0&&w.duration<=300&&typeof w.notes==='string'&&typeof w.createdAt==='string').map(w=>({...w,exercises:Array.isArray(w.exercises)?w.exercises.filter(x=>x&&typeof x.name==='string'&&x.name.trim()&&Number.isInteger(x.sets)&&x.sets>=1&&x.sets<=20&&Number.isInteger(x.reps)&&x.reps>=1&&x.reps<=200).slice(0,20):[]})):base.fitness.workouts;
  const startDate=typeof fitness.startDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(fitness.startDate)?fitness.startDate:(workouts.length?[...workouts].sort((a,b)=>a.date.localeCompare(b.date))[0].date:'');
+ const growth=validRecord(raw.growth)?raw.growth:base.growth;
+ const cleanRows=(rows,valid)=>Array.isArray(rows)?rows.filter(valid).slice(0,1000):[];
+ const body=cleanRows(growth.body,x=>x&&typeof x.id==='string'&&typeof x.date==='string'&&Number.isFinite(x.weight)&&x.weight>=20&&x.weight<=500&&Number.isFinite(x.waist)&&x.waist>=0&&x.waist<=300);
+ const learning=cleanRows(growth.learning,x=>x&&typeof x.id==='string'&&typeof x.date==='string'&&Number.isInteger(x.minutes)&&x.minutes>=1&&x.minutes<=1440&&typeof x.topic==='string'&&x.topic.length<=100);
+ const social=cleanRows(growth.social,x=>x&&typeof x.id==='string'&&typeof x.date==='string'&&typeof x.kind==='string'&&x.kind.length<=50&&typeof x.note==='string'&&x.note.length<=160);
+ const wealth=cleanRows(growth.wealth,x=>x&&typeof x.id==='string'&&typeof x.date==='string'&&Number.isFinite(x.assets)&&x.assets>=0&&x.assets<=1e12&&Number.isFinite(x.liabilities)&&x.liabilities>=0&&x.liabilities<=1e12);
  const finance=validRecord(raw.finance)?raw.finance:base.finance;
  const transactions=Array.isArray(finance.transactions)?finance.transactions.filter(t=>t&&typeof t.id==='string'&&['income','expense'].includes(t.type)&&Number.isFinite(t.amount)&&t.amount>0&&t.amount<=999999999&&typeof t.category==='string'&&typeof t.date==='string'&&typeof t.note==='string'):base.finance.transactions;
  const budgets={};if(validRecord(finance.budgets))Object.entries(finance.budgets).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&Number.isFinite(v)&&v>=0&&v<=999999999)budgets[m]=v;});
- return {...base,...raw,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
+ return {...base,...raw,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},growth:{body,learning,social,wealth},dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
 }
 function load(){try{const raw=localStorage.getItem(KEY);return raw?sanitize(JSON.parse(raw)):emptyState()}catch(e){console.warn('读取数据失败',e);return emptyState()}}
 let state=load(),activePage='home',phase=1,workoutDay='A',renderedExerciseType=null;
@@ -63,9 +69,42 @@ function renderFinance(){const m=monthNow(),sum=totals(m);$('monthIncome').textC
 function renderDailyFocus(){const focus=state.dailyFocus&&state.dailyFocus.date===today()?state.dailyFocus:{date:today(),title:'',done:false};$('focusInput').value=focus.title;$('focusDoneBtn').hidden=!focus.title;$('focusDoneBtn').disabled=focus.done;$('focusDoneBtn').textContent=focus.done?'✓ 今日重点已完成':'标记重点完成';$('focusStatus').textContent=focus.title?(focus.done?'今天已完成这件重要的事':'今天最重要的一件事'):'写下今天最重要的一件事';$('focusDisplay').textContent=focus.title||'还没有设置今日重点';const tasks=state.tasks.filter(x=>x.createdAt===today());const habits=state.habits;const total=tasks.length+habits.length;const done=tasks.filter(x=>x.done).length+habits.filter(h=>h.checks.includes(today())).length;$('todayProgressText').textContent=total?done+' / '+total+' 项完成':'尚未添加今日任务或习惯';$('todayProgressFill').style.width=(total?done/total*100:0)+'%'}
 function renderOverview(){const w=state.fitness.workouts.filter(x=>x.date===today()).length;const tasks=state.tasks.filter(x=>x.createdAt===today());$('homeWorkout').textContent=w+' 次';$('homeTasks').textContent=tasks.filter(x=>x.done).length+' / '+tasks.length;$('homeJournal').textContent=(state.journal[today()]||state.mood[today()])?'已记录':'未记录';renderDailyFocus()}
 function renderStats(){ $('statWorkouts').textContent=state.fitness.workouts.length;$('statTransactions').textContent=state.finance.transactions.length;$('statTasks').textContent=state.tasks.filter(t=>t.done).length;$('statHabits').textContent=state.habits.reduce((n,h)=>n+h.checks.length,0)}
-function renderAll(){renderHero();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats()}
+function renderGrowth(){
+ const g=state.growth||{body:[],learning:[],social:[],wealth:[]};
+ const latest=(rows)=>[...rows].sort((x,y)=>y.date.localeCompare(x.date))[0];
+ const b=latest(g.body),w=latest(g.wealth);
+ $('growthWeight').textContent=b?b.weight+' kg':'尚未记录';
+ $('growthWaist').textContent=b&&b.waist?b.waist+' cm':'—';
+ $('growthLearning').textContent=g.learning.reduce((n,x)=>n+x.minutes,0)+' 分钟';
+ $('growthSocial').textContent=g.social.length+' 次';
+ $('growthNetWorth').textContent=w?money(w.assets-w.liabilities):'尚未记录';
+ $('growthBodyDate').textContent=b?'最近记录 '+b.date:'记录体重和腰围，观察长期趋势';
+ $('growthWealthDate').textContent=w?'最近记录 '+w.date:'记录资产和负债，计算净资产';
+ const now=new Date(today()+'T12:00:00'),since=new Date(now-6*86400000);
+ const recent=(rows)=>rows.filter(x=>new Date(x.date+'T12:00:00')>=since&&x.date<=today());
+ const weekLearn=recent(g.learning).reduce((n,x)=>n+x.minutes,0);
+ const weekSocial=recent(g.social).length;
+ const weekWorkouts=recent(state.fitness.workouts).length;
+ const weekTasks=recent(state.tasks).filter(x=>x.done).length;
+ const weekHabits=state.habits.reduce((n,h)=>n+recent(h.checks.map(date=>({date}))).length,0);
+ $('growthWeekly').textContent='近 7 天：训练 '+weekWorkouts+' 次 · 完成任务 '+weekTasks+' 项 · 习惯打卡 '+weekHabits+' 次 · 学习 '+weekLearn+' 分钟 · 社交 '+weekSocial+' 次';
+ const list=$('growthHistory');list.innerHTML='';
+ const rows=[
+  ...g.body.map(x=>({...x,type:'身体',detail:x.weight+' kg'+(x.waist?' · 腰围 '+x.waist+' cm':'' )})),
+  ...g.learning.map(x=>({...x,type:'学习',detail:x.minutes+' 分钟 · '+x.topic})),
+  ...g.social.map(x=>({...x,type:'社交',detail:x.kind+(x.note?' · '+x.note:'')})),
+  ...g.wealth.map(x=>({...x,type:'财富',detail:'净资产 '+money(x.assets-x.liabilities)}))
+ ].sort((x,y)=>y.date.localeCompare(x.date)||y.id.localeCompare(x.id)).slice(0,30);
+ if(!rows.length){list.innerHTML='<div class="empty-state">还没有成长记录。先从一条最简单的数据开始。</div>';return}
+ rows.forEach(x=>{const row=document.createElement('article');row.className='record-item';const head=document.createElement('div');head.className='record-head';const title=document.createElement('strong');title.textContent=x.type+' · '+x.date;head.append(title);const detail=document.createElement('p');detail.textContent=x.detail;row.append(head,detail);list.append(row)});
+}
+function renderAll(){renderHero();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats();renderGrowth()}
 function showPage(page){if(!document.querySelector('[data-page="'+page+'"]'))return;activePage=page;document.querySelectorAll('.page-view').forEach(p=>p.classList.toggle('active',p.dataset.page===page));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===page));window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){e.preventDefault();showPage(nav.dataset.nav)}});
+$('bodyGrowthForm').addEventListener('submit',e=>{e.preventDefault();const weight=Number($('bodyWeight').value),waist=$('bodyWaist').value===''?0:Number($('bodyWaist').value);if(!Number.isFinite(weight)||weight<20||weight>500||!Number.isFinite(waist)||waist<0||waist>300){toast('请检查体重和腰围数值');return}state.growth.body.unshift({id:uid(),date:$('bodyDate').value||today(),weight,waist});persist();renderAll();$('bodyWeight').value='';$('bodyWaist').value='';toast('身体数据已记录')});
+$('learningForm').addEventListener('submit',e=>{e.preventDefault();const minutes=Number($('learningMinutes').value),topic=$('learningTopic').value.trim();if(!Number.isInteger(minutes)||minutes<1||minutes>1440||!topic){toast('请填写有效学习时长和内容');return}state.growth.learning.unshift({id:uid(),date:$('learningDate').value||today(),minutes,topic:topic.slice(0,100)});persist();renderAll();$('learningMinutes').value='';$('learningTopic').value='';toast('学习记录已保存')});
+$('socialForm').addEventListener('submit',e=>{e.preventDefault();const kind=$('socialKind').value,note=$('socialNote').value.trim();state.growth.social.unshift({id:uid(),date:$('socialDate').value||today(),kind,note:note.slice(0,160)});persist();renderAll();$('socialNote').value='';toast('社交记录已保存')});
+$('wealthForm').addEventListener('submit',e=>{e.preventDefault();const assets=Number($('wealthAssets').value),liabilities=Number($('wealthLiabilities').value);if(!Number.isFinite(assets)||!Number.isFinite(liabilities)||assets<0||liabilities<0||assets>1e12||liabilities>1e12){toast('请填写有效资产和负债');return}state.growth.wealth.unshift({id:uid(),date:$('wealthDate').value||today(),assets,liabilities});persist();renderAll();toast('资产负债快照已保存')});
 $('focusForm').addEventListener('submit',e=>{e.preventDefault();const title=$('focusInput').value.trim();if(!title){toast('先写下今天最重要的一件事');return}state.dailyFocus={date:today(),title:title.slice(0,100),done:false};persist();renderDailyFocus();toast('今日重点已保存')});
 $('focusDoneBtn').addEventListener('click',()=>{if(!state.dailyFocus||state.dailyFocus.date!==today()||!state.dailyFocus.title)return;state.dailyFocus.done=true;persist();renderDailyFocus();toast('完成今日重点，做得好')});
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('taskInput').value.trim();if(!title)return;state.tasks.unshift({id:uid(),title,category:$('taskCategory').value,done:false,createdAt:today()});$('taskInput').value='';persist();renderAll();toast('任务已添加')});
@@ -144,5 +183,5 @@ $('exportRecoveryBtn').addEventListener('click',()=>{
 renderRecoveryCenter();
 $('importInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=sanitize(JSON.parse(await file.text()));if(!confirm('导入会覆盖当前账号全部数据，确定继续吗？'))return;state=parsed;persist();renderAll();showPage('data');toast('数据恢复成功')}catch(err){toast('导入失败：文件格式无效')}finally{e.target.value=''}});
 $('resetBtn').addEventListener('click',()=>{if(!confirm('确定清空本账号全部数据吗？此操作不可撤销，建议先导出备份。'))return;state=emptyState();persist();renderAll();showPage('data');toast('本账号数据已重置')});
-$('txDate').value=today();$('workoutDate').value=today();renderAll();
+$('txDate').value=today();$('workoutDate').value=today();['bodyDate','learningDate','socialDate','wealthDate'].forEach(id=>$(id).value=today());renderAll();
 })();
