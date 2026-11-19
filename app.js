@@ -48,7 +48,7 @@ function renderAchievements(){const grid=$('achievementGrid');grid.innerHTML='';
 function renderJournal(){
  const current=state.journal[today()]||'';$('journalInput').value=current;
  const mood=state.mood[today()]||'';document.querySelectorAll('#moodButtons button').forEach(b=>b.classList.toggle('selected',b.dataset.mood===mood));
- $('journalHint').textContent='当前记录 '+current.length+' / 1200 字';
+ $('journalHint').textContent='已保存 · '+today()+' · '+current.length+' / 1200 字';
  const list=$('journalHistory');list.innerHTML='';
  const dates=Object.keys(state.journal).filter(d=>state.journal[d]||state.mood[d]).sort().reverse().slice(0,30);
  if(!dates.length){list.innerHTML='<div class="empty-state">还没有历史日记。</div>'}
@@ -56,7 +56,7 @@ function renderJournal(){
   const row=document.createElement('details');row.className='journal-record';
   const head=document.createElement('summary');head.className='journal-record-head';
   const date=document.createElement('strong');date.textContent=d;
-  const meta=document.createElement('span');meta.className='journal-record-meta';meta.textContent=[state.mood[d]||'',state.journal[d]?'展开日记':'仅心情记录'].filter(Boolean).join(' · ');
+  const meta=document.createElement('span');meta.className='journal-record-meta';meta.textContent=[state.mood[d]||'',state.journal[d]?'点击查看内容':'仅心情记录'].filter(Boolean).join(' · ');
   head.append(date,meta);
   const body=document.createElement('p');body.className='journal-record-body';body.textContent=state.journal[d]||'当天没有填写文字记录。';
   row.append(head,body);list.append(row)
@@ -275,7 +275,7 @@ $('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('ta
 $('habitForm').addEventListener('submit',e=>{e.preventDefault();const name=$('habitInput').value.trim();if(!name)return;if(state.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){toast('这个习惯已经存在');return}state.habits.push({id:uid(),name,checks:[]});$('habitInput').value='';persist();renderAll();toast('习惯已添加')});
 $('moodButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-mood]');if(!b)return;state.mood[today()]=b.dataset.mood;persist();renderJournal();renderOverview()});
 $('journalInput').addEventListener('input',()=>{const value=$('journalInput').value;state.journal[today()]=value;persist();$('journalHint').textContent='当前记录 '+value.length+' / 1200 字 · 自动保存中'});
-$('saveJournalBtn').addEventListener('click',()=>{state.journal[today()]=$('journalInput').value.trim();persist();renderJournal();renderOverview();toast('今日记录已保存')});
+$('journalInput').addEventListener('input',()=>{$('journalHint').textContent='未保存 · '+today()+' · '+$('journalInput').value.length+' / 1200 字'});\n$('saveJournalBtn').addEventListener('click',()=>{state.journal[today()]=$('journalInput').value.trim();persist();renderJournal();renderOverview();toast('已保存 · '+today())});
 $('quickForm').addEventListener('submit',e=>{e.preventDefault();const text=$('quickInput').value.trim();if(!text)return;state.quickNotes.unshift({id:uid(),date:today(),text,createdAt:new Date().toISOString()});$('quickInput').value='';persist();renderJournal();toast('快速记录已保存')});
 document.querySelectorAll('[data-phase]').forEach(b=>b.addEventListener('click',()=>{phase=Number(b.dataset.phase);renderProgram();renderExerciseInputs(true)}));
 document.querySelectorAll('[data-workout]').forEach(b=>b.addEventListener('click',()=>{workoutDay=b.dataset.workout;$('workoutType').value=workoutDay;renderProgram();renderExerciseInputs()}));
