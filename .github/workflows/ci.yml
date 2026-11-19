@@ -34,6 +34,7 @@ jobs:
           test -s manifest.json
           test -s sw.js
           test -s tests/smoke.mjs
+          test -s tests/backup.mjs
       - name: Check required UI hooks
         run: |
           for id in levelValue xpText xpFill taskForm taskList habitForm habitList journalInput achievementGrid workoutForm transactionForm quickForm exportBtn importInput resetBtn; do
