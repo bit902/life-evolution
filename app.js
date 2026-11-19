@@ -6,7 +6,7 @@ const monthNow=()=>today().slice(0,7);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 let growthSuggestedTask=null;
 const categories=['body','mind','discipline','social','wealth'];
-const emptyState=()=>({version:1,xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},quickNotes:[],stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}},dailyFocus:{date:'',title:'',done:false},growth:{body:[],learning:[],social:[],wealth:[]}});
+const emptyState=()=>({version:1,xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},quickNotes:[],stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}},dailyFocus:{date:'',title:'',done:false},growth:{body:[],learning:[],social:[],wealth:[]},goals:[]});
 function validRecord(v){return v&&typeof v==='object'&&!Array.isArray(v);}
 function sanitize(raw){
  const base=emptyState();if(!validRecord(raw)||raw.version!==1||!Array.isArray(raw.tasks)||!Array.isArray(raw.habits)||!Number.isFinite(raw.xp)||raw.xp<0)throw new Error('数据格式无效');
@@ -25,7 +25,7 @@ function sanitize(raw){
  const finance=validRecord(raw.finance)?raw.finance:base.finance;
  const transactions=Array.isArray(finance.transactions)?finance.transactions.filter(t=>t&&typeof t.id==='string'&&['income','expense'].includes(t.type)&&Number.isFinite(t.amount)&&t.amount>0&&t.amount<=999999999&&typeof t.category==='string'&&typeof t.date==='string'&&typeof t.note==='string'):base.finance.transactions;
  const budgets={};if(validRecord(finance.budgets))Object.entries(finance.budgets).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&Number.isFinite(v)&&v>=0&&v<=999999999)budgets[m]=v;});
- return {...base,...raw,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},growth:{body,learning,social,wealth},dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
+ const goals=Array.isArray(raw.goals)?raw.goals.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'&&g.title.trim().length>0&&g.title.length<=100&&['body','mind','discipline','social','wealth'].includes(g.dimension)&&['year','quarter','week'].includes(g.period)&&typeof g.targetDate==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(g.targetDate)&&Number.isInteger(g.progress)&&g.progress>=0&&g.progress<=100&&typeof g.createdAt==='string').slice(0,100):[];\n return {...base,...raw,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},growth:{body,learning,social,wealth},goals,dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
 }
 function load(){try{const raw=localStorage.getItem(KEY);return raw?sanitize(JSON.parse(raw)):emptyState()}catch(e){console.warn('读取数据失败',e);return emptyState()}}
 let state=load(),activePage='home',phase=1,workoutDay='A',renderedExerciseType=null;
@@ -145,7 +145,36 @@ function renderGrowth(){
  if(!rows.length){list.innerHTML='<div class="empty-state">还没有成长记录。先从一条最简单的数据开始。</div>';return}
  rows.forEach(x=>{const row=document.createElement('article');row.className='record-item';const head=document.createElement('div');head.className='record-head';const title=document.createElement('strong');title.textContent=x.type+' · '+x.date;head.append(title);const detail=document.createElement('p');detail.textContent=x.detail;row.append(head,detail);list.append(row)});
 }
-function renderAll(){renderHero();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats();renderGrowth()}
+function renderGoals(){
+ const list=$('goalList'),review=$('goalReview');list.innerHTML='';review.innerHTML='';
+ const active=state.goals.filter(g=>g.progress<100).sort((a,b)=>a.targetDate.localeCompare(b.targetDate));
+ const completed=state.goals.filter(g=>g.progress>=100).sort((a,b)=>b.completedAt?.localeCompare(a.completedAt||'')||b.targetDate.localeCompare(a.targetDate));
+ $('goalCount').textContent=active.length+' 个进行中 · '+completed.length+' 个已完成';
+ if(!state.goals.length)list.innerHTML='<div class="empty-state">还没有目标。先建立一个最重要、能在本周期推进的目标。</div>';
+ const names={body:'身体',mind:'智力',discipline:'纪律',social:'社交',wealth:'财富'},periods={year:'年度',quarter:'季度',week:'每周'};
+ const todayDate=new Date(today()+'T12:00:00');
+ const suggestions=[];
+ active.forEach(g=>{
+  const end=new Date(g.targetDate+'T12:00:00'),days=Math.ceil((end-todayDate)/86400000);
+  let advice=days<0?'目标已逾期：缩小范围或更新截止日期。':days<=7&&g.progress<70?'临近截止但进度偏低：把剩余目标拆成 1–3 个小行动。':days>21&&g.progress===0?'尚未启动：今天先安排一个 15 分钟起步行动。':'节奏正常：保持当前计划，每周检查一次。';
+  if(g.progress<100)suggestions.push({title:g.title,advice,urgent:days<0||(days<=7&&g.progress<70)});
+  const card=document.createElement('article');card.className='goal-card';
+  const head=document.createElement('div');head.className='goal-card-head';
+  const title=document.createElement('strong');title.textContent=g.title;
+  const tag=document.createElement('span');tag.className='goal-tag';tag.textContent=periods[g.period]+' · '+names[g.dimension];
+  head.append(title,tag);
+  const meta=document.createElement('div');meta.className='goal-meta';meta.textContent='截止 '+g.targetDate+' · '+(days<0?'已逾期 '+Math.abs(days)+' 天':days===0?'今天截止':'剩余 '+days+' 天');
+  const track=document.createElement('div');track.className='goal-progress-track';const fill=document.createElement('i');fill.style.width=g.progress+'%';track.append(fill);
+  const percent=document.createElement('div');percent.className='goal-progress-label';percent.textContent='进度 '+g.progress+'%';
+  const actions=document.createElement('div');actions.className='goal-actions';
+  [['add','+10%'],['complete','完成'],['delete','删除']].forEach(([action,label])=>{const btn=document.createElement('button');btn.type='button';btn.className=action==='complete'?'primary-button':'outline-button';btn.dataset.goalAction=action;btn.dataset.goalId=g.id;btn.textContent=label;actions.append(btn)});
+  card.append(head,meta,track,percent,actions);list.append(card);
+ });
+ completed.forEach(g=>{const row=document.createElement('div');row.className='goal-completed-row';row.textContent='✓ '+g.title+' · '+(g.completedAt||g.targetDate);list.append(row)});
+ if(!suggestions.length)review.innerHTML='<div class="empty-state">目前没有需要调整的目标。先设定一个清晰目标。</div>';
+ else suggestions.slice(0,3).forEach(s=>{const row=document.createElement('article');row.className='goal-review-item'+(s.urgent?' urgent':'');const title=document.createElement('strong');title.textContent=s.title;const advice=document.createElement('p');advice.textContent=s.advice;row.append(title,advice);review.append(row)});
+}
+function renderAll(){renderHero();renderGoals();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats();renderGrowth()}
 function showPage(page){if(!document.querySelector('[data-page="'+page+'"]'))return;activePage=page;document.querySelectorAll('.page-view').forEach(p=>p.classList.toggle('active',p.dataset.page===page));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===page));window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){e.preventDefault();showPage(nav.dataset.nav)}});
 $('bodyGrowthForm').addEventListener('submit',e=>{e.preventDefault();const weight=Number($('bodyWeight').value),waist=$('bodyWaist').value===''?0:Number($('bodyWaist').value);if(!Number.isFinite(weight)||weight<20||weight>500||!Number.isFinite(waist)||waist<0||waist>300){toast('请检查体重和腰围数值');return}state.growth.body.unshift({id:uid(),date:$('bodyDate').value||today(),weight,waist});persist();renderAll();$('bodyWeight').value='';$('bodyWaist').value='';toast('身体数据已记录')});
@@ -153,6 +182,8 @@ $('learningForm').addEventListener('submit',e=>{e.preventDefault();const minutes
 $('socialForm').addEventListener('submit',e=>{e.preventDefault();const kind=$('socialKind').value,note=$('socialNote').value.trim();state.growth.social.unshift({id:uid(),date:$('socialDate').value||today(),kind,note:note.slice(0,160)});persist();renderAll();$('socialNote').value='';toast('社交记录已保存')});
 $('wealthForm').addEventListener('submit',e=>{e.preventDefault();const assets=Number($('wealthAssets').value),liabilities=Number($('wealthLiabilities').value);if(!Number.isFinite(assets)||!Number.isFinite(liabilities)||assets<0||liabilities<0||assets>1e12||liabilities>1e12){toast('请填写有效资产和负债');return}state.growth.wealth.unshift({id:uid(),date:$('wealthDate').value||today(),assets,liabilities});persist();renderAll();toast('资产负债快照已保存')});
 $('growthAddNextTask').addEventListener('click',()=>{if(!growthSuggestedTask)return;const exists=state.tasks.some(t=>!t.done&&t.title===growthSuggestedTask.title&&t.createdAt===today());if(exists){toast('这项行动已在今日任务中');return}state.tasks.unshift({id:uid(),title:growthSuggestedTask.title,category:growthSuggestedTask.category,done:false,createdAt:today()});persist();renderAll();showPage('quests');toast('已加入今日任务')});
+$('goalForm').addEventListener('submit',e=>{e.preventDefault();const title=$('goalTitle').value.trim(),dimension=$('goalDimension').value,period=$('goalPeriod').value,targetDate=$('goalDeadline').value;if(!title||title.length>100||!targetDate){toast('请填写目标和截止日期');return}if(state.goals.filter(g=>g.progress<100).length>=8){toast('同时最多管理 8 个进行中目标，先完成或删除一个');return}state.goals.unshift({id:uid(),title,dimension,period,targetDate,progress:0,createdAt:today(),completedAt:''});persist();renderGoals();$('goalTitle').value='';toast('目标已建立')});
+$('goalList').addEventListener('click',e=>{const btn=e.target.closest('[data-goal-action]');if(!btn)return;const goal=state.goals.find(g=>g.id===btn.dataset.goalId);if(!goal)return;const action=btn.dataset.goalAction;if(action==='delete'){state.goals=state.goals.filter(g=>g.id!==goal.id);toast('目标已删除')}else if(action==='add'){goal.progress=Math.min(100,goal.progress+10);if(goal.progress===100)goal.completedAt=today();toast(goal.progress===100?'目标已完成':'进度已更新')}else if(action==='complete'){goal.progress=100;goal.completedAt=today();toast('目标已完成')}persist();renderGoals()});
 $('focusForm').addEventListener('submit',e=>{e.preventDefault();const title=$('focusInput').value.trim();if(!title){toast('先写下今天最重要的一件事');return}state.dailyFocus={date:today(),title:title.slice(0,100),done:false};persist();renderDailyFocus();toast('今日重点已保存')});
 $('focusDoneBtn').addEventListener('click',()=>{if(!state.dailyFocus||state.dailyFocus.date!==today()||!state.dailyFocus.title)return;state.dailyFocus.done=true;persist();renderDailyFocus();toast('完成今日重点，做得好')});
 $('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('taskInput').value.trim();if(!title)return;state.tasks.unshift({id:uid(),title,category:$('taskCategory').value,done:false,createdAt:today()});$('taskInput').value='';persist();renderAll();toast('任务已添加')});
