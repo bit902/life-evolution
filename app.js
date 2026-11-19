@@ -80,10 +80,64 @@ $('budgetForm').addEventListener('submit',e=>{e.preventDefault();const raw=$('bu
 $('txMonthFilter').addEventListener('change',renderFinance);$('txTypeFilter').addEventListener('change',renderFinance);
 $('backupBtn').addEventListener('click',()=>showPage('data'));
 $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='life-evolution-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('完整数据备份已导出')});
-function recoveryEntries(){const prefix='life-evolution-recovery-v1-';const rows=[];for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key||!key.startsWith(prefix))continue;try{rows.push({key,snapshot:JSON.parse(localStorage.getItem(key))})}catch(e){rows.push({key,raw:localStorage.getItem(key)})}}return rows.sort((a,b)=>String(b.snapshot?.savedAt||'').localeCompare(String(a.snapshot?.savedAt||'')))}
-function renderRecoveryHint(){const el=$('recoveryBackupHint');if(!el)return;const count=recoveryEntries().length;el.textContent=count?'本机发现 '+count+' 份自动恢复副本。导出后请妥善保存。':'目前没有自动恢复副本；发生账号切换或数据冲突时会自动生成。'}
-$('exportRecoveryBtn').addEventListener('click',()=>{const rows=recoveryEntries();if(!rows.length){toast('目前没有自动恢复副本');renderRecoveryHint();return}const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),recoveryCopies:rows},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='life-evolution-recovery-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出 '+rows.length+' 份自动恢复副本')});
-renderRecoveryHint();
+const RECOVERY_PREFIX='life-evolution-recovery-v1-',OWNER_KEY='life-evolution-account-owner-v1';
+function recoveryEntries(){
+ const owner=localStorage.getItem(OWNER_KEY);if(!owner)return [];
+ const prefix=RECOVERY_PREFIX+owner+'-',rows=[];
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);if(!key||!key.startsWith(prefix))continue;
+  try{rows.push({key,snapshot:JSON.parse(localStorage.getItem(key))})}
+  catch(e){rows.push({key,raw:localStorage.getItem(key)})}
+ }
+ return rows.sort((a,b)=>String(b.snapshot?.savedAt||'').localeCompare(String(a.snapshot?.savedAt||'')));
+}
+function recoverySummary(data){
+ const journalCount=validRecord(data.journal)?Object.keys(data.journal).filter(k=>typeof data.journal[k]==='string'&&data.journal[k].trim()).length:0;
+ return 'LV.'+levelInfo(data.xp||0).level+' · 任务 '+(data.tasks?.length||0)+' · 训练 '+(data.fitness?.workouts?.length||0)+' · 账单 '+(data.finance?.transactions?.length||0)+' · 日记 '+journalCount+' 天';
+}
+function renderRecoveryCenter(){
+ const hint=$('recoveryBackupHint'),center=$('recoveryCenter');if(!center)return;
+ const rows=recoveryEntries();if(hint)hint.textContent=rows.length?'本账号在这台设备上有 '+rows.length+' 份自动恢复副本。恢复前会先保存当前版本。':'本账号目前没有自动恢复副本。日常保存后会自动创建每日副本。';
+ center.innerHTML='';
+ if(!rows.length){center.innerHTML='<div class="recovery-empty">暂无副本。新增或修改记录后，系统会自动创建每日恢复点。</div>';return}
+ rows.forEach(row=>{
+  const snapshot=row.snapshot||{},data=snapshot.data;
+  const item=document.createElement('article');item.className='recovery-item';
+  const head=document.createElement('div');head.className='recovery-item-head';
+  const date=document.createElement('strong');date.textContent=snapshot.savedAt?new Date(snapshot.savedAt).toLocaleString():'日期未知';
+  const reason=document.createElement('span');reason.textContent=snapshot.reason||'自动恢复副本';
+  head.append(date,reason);
+  const meta=document.createElement('p');meta.className='recovery-item-meta';
+  let valid=false;
+  try{sanitize(data);valid=true;meta.textContent=recoverySummary(data)}catch(e){meta.textContent=row.raw?'副本内容无法读取，不能直接恢复':'副本数据格式不兼容，不能直接恢复'}
+  const action=document.createElement('button');action.type='button';action.className='outline-button recovery-restore';action.textContent='恢复此版本';action.disabled=!valid;
+  if(valid)action.addEventListener('click',()=>restoreRecovery(row.key));
+  item.append(head,meta,action);center.append(item);
+ });
+}
+function renderRecoveryHint(){renderRecoveryCenter()}
+function restoreRecovery(key){
+ const row=recoveryEntries().find(item=>item.key===key);if(!row||!row.snapshot||!row.snapshot.data){toast('找不到可恢复的副本');return}
+ let restored;try{restored=sanitize(row.snapshot.data)}catch(e){toast('这个副本的数据格式无效，无法恢复');return}
+ const savedAt=row.snapshot.savedAt?new Date(row.snapshot.savedAt).toLocaleString():'日期未知';
+ if(!confirm('确定恢复到 '+savedAt+' 的数据吗？当前数据会先自动保存为一份恢复副本，不会直接丢弃。'))return;
+ const owner=localStorage.getItem(OWNER_KEY);if(!owner){toast('无法确认当前账号，已取消恢复');return}
+ const currentKey=RECOVERY_PREFIX+owner+'-'+Date.now()+'-before-restore';
+ const currentSnapshot={version:1,savedAt:new Date().toISOString(),reason:'恢复其他版本前自动保存当前数据',owner,data:state};
+ try{localStorage.setItem(currentKey,JSON.stringify(currentSnapshot))}catch(e){toast('无法保存当前版本，已取消恢复；请先释放设备存储空间');return}
+ try{localStorage.setItem(KEY,JSON.stringify(restored))}catch(e){toast('恢复失败：设备存储空间不足，当前数据未被覆盖');return}
+ state=restored;
+ let cloudQueued=true;
+ try{if(window.LifeSync)window.LifeSync.schedule(state)}catch(e){cloudQueued=false}
+ renderAll();showPage('data');renderRecoveryCenter();
+ toast(cloudQueued?'本机数据恢复成功，正在同步云端':'本机数据已恢复，云端同步稍后重试');
+}
+$('exportRecoveryBtn').addEventListener('click',()=>{
+ const rows=recoveryEntries();if(!rows.length){toast('目前没有自动恢复副本');renderRecoveryCenter();return}
+ const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),recoveryCopies:rows},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='life-evolution-recovery-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出 '+rows.length+' 份自动恢复副本')
+});
+renderRecoveryCenter();
 $('importInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=sanitize(JSON.parse(await file.text()));if(!confirm('导入会覆盖当前账号全部数据，确定继续吗？'))return;state=parsed;persist();renderAll();showPage('data');toast('数据恢复成功')}catch(err){toast('导入失败：文件格式无效')}finally{e.target.value=''}});
 $('resetBtn').addEventListener('click',()=>{if(!confirm('确定清空本账号全部数据吗？此操作不可撤销，建议先导出备份。'))return;state=emptyState();persist();renderAll();showPage('data');toast('本账号数据已重置')});
 $('txDate').value=today();$('workoutDate').value=today();renderAll();
