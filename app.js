@@ -222,7 +222,7 @@ function renderProfile(){
 }
 function saveProfile(){
  const next={};PROFILE_FIELDS.forEach(key=>{const field=$('profile'+key[0].toUpperCase()+key.slice(1));next[key]=field?field.value.trim():''});
- if(next.birthDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(next.birthDate)){toast('请检查出生日期');return false}
+ if(next.birthDate&&!/^\d{4}-\d{2}-\d{2}$/.test(next.birthDate)){toast('请检查出生日期');return false}
  for(const key of ['height','weight'])if(next[key]&&( !Number.isFinite(Number(next[key]))||Number(next[key])<=0||Number(next[key])>300)){toast(key==='height'?'身高请输入 0–300 cm':'体重请输入有效 kg 数值');return false}
  if(JSON.stringify(next)!==JSON.stringify(state.profile)){
   if(PROFILE_FIELDS.some(k=>state.profile[k]))state.profileHistory.push({savedAt:new Date().toISOString(),profile:{...state.profile}});
