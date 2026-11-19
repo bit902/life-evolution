@@ -15,6 +15,10 @@ try{
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept().catch(()=>{}));
  await page.goto('http://127.0.0.1:4173',{waitUntil:'domcontentloaded'});
  await page.locator('#levelValue').waitFor();
+ const appSource=await fs.readFile('app.js','utf8');
+ const referencedIds=[...new Set([...appSource.matchAll(/\$\('([^']+)'\)/g)].map(match=>match[1]))];
+ const missingIds=await page.evaluate(ids=>ids.filter(id=>!document.getElementById(id)),referencedIds);
+ assert.deepEqual(missingIds,[],'Every app.js element reference must exist in index.html');
  assert.equal(await page.locator('#levelValue').innerText(),'1');
  assert.equal(await page.locator('.page-view:visible').getAttribute('data-page'),'home');
  // Navigation and fitness module
