@@ -135,7 +135,17 @@ async function runEncryptedBackup(env) {
   const content = toBase64(new TextEncoder().encode(encryptedFile));
   const saved = await fetch(apiUrl, { method: "PUT", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify({ message: "Automated encrypted user data backup", content, ...(sha ? { sha } : {}) }) });
   if (!saved.ok) throw new Error("GitHub backup write failed: " + saved.status);
-  console.log("Encrypted GitHub backup completed.");
+  const savedResult = await saved.json().catch(() => null);
+  const writtenSha = savedResult?.content?.sha;
+  if (!writtenSha) throw new Error("GitHub backup write response did not include the saved file SHA.");
+  // Re-read the file metadata so a successful PUT is not mistaken for a verified backup.
+  const verified = await fetch(apiUrl, { headers, cache: "no-store" });
+  if (!verified.ok) throw new Error("GitHub backup verification read failed: " + verified.status);
+  const verifiedResult = await verified.json().catch(() => null);
+  if (!verifiedResult?.sha || verifiedResult.sha !== writtenSha) {
+    throw new Error("GitHub backup verification failed: saved file SHA does not match.");
+  }
+  console.log("Encrypted GitHub backup verified.", { sha: writtenSha, commit: savedResult?.commit?.sha || null });
 }
 export default {
   async scheduled(event, env, ctx) {
