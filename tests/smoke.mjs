@@ -156,9 +156,9 @@ try{
  await page.locator('#habitForm button[type=submit]').click();
  assert.equal(await page.locator('.habit-item').filter({hasText:'每天阅读'}).count(),1,'duplicate habit names should be rejected');
  await page.locator('.habit-item').filter({hasText:'每天阅读'}).locator('.delete-button').click();
- await page.locator('.habit-item').first().locator('.habit-check').click();
+ await page.locator('.habit-item').nth(1).locator('.habit-check').click();
  assert.equal(await page.locator('#xpText').innerText(),'35 / 100');
- await page.locator('.habit-item').first().locator('.habit-check').click();
+ await page.locator('.habit-item').nth(1).locator('.habit-check').click();
  assert.equal(await page.locator('#xpText').innerText(),'25 / 100');
  // Unfinished tasks from earlier days must remain actionable.
  await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('life-evolution-v1'));const d=new Date();d.setDate(d.getDate()-2);s.tasks.unshift({id:'overdue-smoke-task',title:'跨日待办测试',category:'discipline',goalId:'',done:false,createdAt:d.toLocaleDateString('sv-SE')});localStorage.setItem('life-evolution-v1',JSON.stringify(s));});
