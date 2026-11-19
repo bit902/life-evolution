@@ -206,9 +206,14 @@ try{
  const restoredGrowth=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1'))).growth;
  assert.equal(restoredGrowth.body.length,1);assert.equal(restoredGrowth.learning.length,1);assert.equal(restoredGrowth.social.length,1);assert.equal(restoredGrowth.wealth.length,1);
  await page.locator('#moodButtons button[data-mood="😊"]').click();
+ // Mood-only dates must be included even without a journal text entry.
+ await page.evaluate(()=>{const key='life-evolution-v1',data=JSON.parse(localStorage.getItem(key));const d=new Date(Date.now()-86400000).toLocaleDateString('sv-SE');delete data.journal[d];data.mood[d]='😌';localStorage.setItem(key,JSON.stringify(data));});
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#levelValue').waitFor();
  await page.locator('[data-nav="journal"]').first().click();
+ const moodOnlyDate=new Date(Date.now()-86400000).toLocaleDateString('sv-SE');
+ assert.equal(await page.locator('#journalHistory .journal-record').filter({hasText:moodOnlyDate}).count(),1,'mood-only record must appear in history');
+ assert.match(await page.locator('#journalHistory').innerText(),/仅心情记录/,'mood-only history should be labeled clearly');
  assert.equal(await page.locator('#journalInput').inputValue(),'自动化测试日记');
  assert.equal(await page.locator('#moodButtons button[data-mood="😊"]').evaluate(el=>el.classList.contains('selected')),true);
  // Achievement, XSS-safe text
