@@ -1,13 +1,13 @@
 {
-  "name": "系统",
-  "short_name": "系统",
-  "description": "记录行动，持续成长",
+  "name": "筑",
+  "short_name": "筑",
+  "description": "把日子过好，把人生一点点筑起来",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c0f18",
-  "theme_color": "#10131d",
+  "background_color": "#f5f7fb",
+  "theme_color": "#2563eb",
   "icons": [
     {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
   ]
