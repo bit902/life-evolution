@@ -53,6 +53,28 @@ try{
  await page.locator('#budgetForm button[type=submit]').click();
  assert.match(await page.locator('#budgetText').innerText(),/19.9%/);
  assert.equal(await page.locator('#transactionList .record-item').count(),2);
+ // Real growth tracking: body, learning, social and net-worth records
+ await page.locator('[data-nav="growth"]').first().click();
+ await page.locator('#bodyWeight').fill('68.5');
+ await page.locator('#bodyWaist').fill('82');
+ await page.locator('#bodyGrowthForm button[type=submit]').click();
+ await page.locator('#learningMinutes').fill('35');
+ await page.locator('#learningTopic').fill('自动化测试学习');
+ await page.locator('#learningForm button[type=submit]').click();
+ await page.locator('#socialNote').fill('联系朋友');
+ await page.locator('#socialForm button[type=submit]').click();
+ await page.locator('#wealthAssets').fill('12000');
+ await page.locator('#wealthLiabilities').fill('2000');
+ await page.locator('#wealthForm button[type=submit]').click();
+ assert.equal(await page.locator('#growthWeight').innerText(),'68.5 kg');
+ assert.equal(await page.locator('#growthLearning').innerText(),'35 分钟');
+ assert.equal(await page.locator('#growthSocial').innerText(),'1 次');
+ assert.equal(await page.locator('#growthNetWorth').innerText(),'¥10000.00');
+ const growthState=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1')));
+ assert.equal(growthState.growth.body.length,1);
+ assert.equal(growthState.growth.learning.length,1);
+ assert.equal(growthState.growth.social.length,1);
+ assert.equal(growthState.growth.wealth.length,1);
  // Tasks and habits
  await page.locator('[data-nav="quests"]').first().click();
  assert.match(await page.locator('#taskCount').innerText(),/0 \/ 0/);
@@ -100,7 +122,7 @@ try{
  assert.equal(backup.version,1);
  assert.equal(backup.fitness.workouts.length,1);
  assert.equal(backup.quickNotes.length,1);
- assert.equal(backup.finance.transactions.length,2);
+ assert.equal(backup.finance.transactions.length,2);\n assert.equal(backup.growth.learning.length,1);
  assert.equal(backup.journal[Object.keys(backup.journal)[0]],'自动化测试日记');
  await page.locator('#resetBtn').click();
  await page.locator('[data-nav="quests"]').first().click();
