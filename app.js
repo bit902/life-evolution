@@ -226,7 +226,7 @@ function saveProfile(){
  for(const key of ['height','weight'])if(next[key]&&( !Number.isFinite(Number(next[key]))||Number(next[key])<=0||Number(next[key])>300)){toast(key==='height'?'身高请输入 0–300 cm':'体重请输入有效 kg 数值');return false}
  if(JSON.stringify(next)!==JSON.stringify(state.profile)){
   if(PROFILE_FIELDS.some(k=>state.profile[k]))state.profileHistory.push({savedAt:new Date().toISOString(),profile:{...state.profile}});
-  state.profileHistory=state.profileHistory.slice(-10);state.profile=next;persist();renderProfile();$('profileSaveHint').textContent='已保存 · '+new Date().toLocaleString();toast('个人档案已保存并同步');
+  state.profileHistory=state.profileHistory.slice(-10);state.profile=next;persist();renderProfile();renderHero();$('profileSaveHint').textContent='已保存 · '+new Date().toLocaleString();toast('个人档案已保存并同步');
  }else toast('档案没有变化');
  return true;
 }
@@ -236,7 +236,7 @@ $('profileHistory').addEventListener('click',e=>{
  const entry=state.profileHistory[Number(button.dataset.profileRestore)];if(!entry)return;
  if(!confirm('恢复这个历史档案版本？当前档案会先保存为历史版本。'))return;
  if(PROFILE_FIELDS.some(k=>state.profile[k]))state.profileHistory.push({savedAt:new Date().toISOString(),profile:{...state.profile}});
- state.profileHistory=state.profileHistory.slice(-50);state.profile={...entry.profile};persist();renderProfile();toast('历史档案已恢复');
+ state.profileHistory=state.profileHistory.slice(-50);state.profile={...entry.profile};persist();renderProfile();renderHero();toast('历史档案已恢复');
 });
 function renderAll(){renderProfile();renderHero();renderGoals();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats();renderGrowth();renderWeeklyReview()}
 function showPage(page){if(!document.querySelector('[data-page="'+page+'"]'))return;activePage=page;document.querySelectorAll('.page-view').forEach(p=>p.classList.toggle('active',p.dataset.page===page));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===page));window.scrollTo(0,0)}
