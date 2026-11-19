@@ -79,8 +79,8 @@ try{
  await page.locator('#profileOccupation').fill('更新后的职业');
  await page.locator('#profileForm button[type=submit]').click();
  assert.equal(await page.locator('#profileHistory .profile-history-item').count(),1,'editing a profile should preserve its previous version');
- await page.locator('#profileHistory .profile-history-item button').first().click();
  page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#profileHistory .profile-history-item button').first().click();
  await page.waitForFunction(()=>document.querySelector('#profileOccupation')?.value==='测试职业');
  assert.equal(await page.locator('#profilePreferredName').inputValue(),'测试档案昵称');
  // Real growth tracking: body, learning, social and net-worth records
