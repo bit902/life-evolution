@@ -194,6 +194,11 @@ try{
  await page.locator('[data-nav="journal"]').first().click();
  await page.locator('#journalInput').fill('自动化测试日记');
  await page.locator('#saveJournalBtn').click();
+ assert.equal(await page.locator('#journalHistory .journal-record').count(),1,'saved journal must appear in history');
+ assert.equal(await page.locator('#journalHistory .journal-record summary strong').innerText(),new Date().toLocaleDateString('sv-SE'),'journal history must show saved date');
+ assert.equal(await page.locator('#journalHistory .journal-record[open]').count(),0,'journal entries should be collapsed by default');
+ await page.locator('#journalHistory .journal-record summary').click();
+ assert.equal(await page.locator('#journalHistory .journal-record[open]').count(),1,'journal entry should expand when its date is clicked');
  await page.locator('#quickInput').fill('临时想到的灵感');
  await page.locator('#quickForm button[type=submit]').click();
  assert.equal(await page.locator('#quickList .record-item').count(),1);
