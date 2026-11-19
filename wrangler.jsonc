@@ -1,3 +1,4 @@
+// Configuration refresh: trigger a fresh deployment after restoring the GitHub connection.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "life-evolution",
