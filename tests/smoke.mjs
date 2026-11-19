@@ -70,6 +70,7 @@ try{
  await page.locator('#wealthLiabilities').fill('2000');
  await page.locator('#wealthForm button[type=submit]').click();
  assert.equal(await page.locator('#growthWeight').innerText(),'68.5 kg');
+ await page.waitForFunction(()=>document.querySelector('#growthLearning')?.textContent.trim()==='35 分钟');
  assert.equal(await page.locator('#growthLearning').innerText(),'35 分钟');
  assert.equal(await page.locator('#growthSocial').innerText(),'1 次');
  assert.equal(await page.locator('#growthNetWorth').innerText(),'¥10000.00');
