@@ -40,7 +40,7 @@ try{
  await page.locator('#txNote').fill('测试午餐');
  await page.locator('#transactionForm button[type=submit]').click();
  assert.equal(await page.locator('#monthExpense').innerText(),'¥19.90');
- await page.locator('input[name="txType"][value="income"]').check();
+ await page.locator('.segmented label').nth(1).click();
  await page.locator('#txAmount').fill('2000');
  await page.locator('#txCategory').selectOption('工资');
  await page.locator('#transactionForm button[type=submit]').click();
