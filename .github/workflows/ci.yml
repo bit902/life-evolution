@@ -36,7 +36,7 @@ jobs:
           test -s tests/smoke.mjs
       - name: Check required UI hooks
         run: |
-          for id in levelValue xpText xpFill taskForm taskList habitForm habitList journalInput achievementGrid backupDialog; do
+          for id in levelValue xpText xpFill taskForm taskList habitForm habitList journalInput achievementGrid workoutForm transactionForm quickForm exportBtn importInput resetBtn; do
             grep -q "id=\"$id\"" index.html || { echo "Missing UI id: $id"; exit 1; }
           done
       - name: Install browser test dependency
