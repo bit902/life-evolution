@@ -24,7 +24,7 @@ try{
  assert.equal(await page.locator('[data-phase="2"]').getAttribute('class'),'phase-tab active');
  await page.locator('[data-phase="3"]').click();
  assert.match(await page.locator('#programList').innerText(),/3×10–12/);
- assert.match(await page.locator('#programList').innerText(),/标准引体尝试 3×1/);
+ assert.match(await page.locator('#programList').innerText(),/标准引体尝试 4×1–3/);
  await page.locator('[data-phase="2"]').click();
  await page.locator('[data-workout="B"]').click();
  assert.match(await page.locator('#trainingWeek').innerText(),/B 日/);
@@ -74,6 +74,10 @@ try{
  assert.equal(await page.locator('#growthEngine .growth-engine-row').first().locator('.growth-engine-head b').innerText(),'24/100');
  assert.equal(await page.locator('#growthEngine .growth-engine-row').nth(1).locator('.growth-engine-head b').innerText(),'待积累');
  assert.ok((await page.locator('#growthNextTitle').innerText()).length>0);
+ await page.locator('#growthAddNextTask').click();
+ assert.equal(await page.locator('.page-view:visible').getAttribute('data-page'),'quests');
+ assert.equal(await page.locator('.task-item').filter({hasText:'完成一次训练，并记录体重或腰围'}).count(),1);
+ await page.locator('.task-item').filter({hasText:'完成一次训练，并记录体重或腰围'}).locator('.delete-button').click();
  const growthState=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1')));
  assert.equal(growthState.growth.body.length,1);
  assert.equal(growthState.growth.learning.length,1);
