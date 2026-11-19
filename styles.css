@@ -82,3 +82,8 @@
  .budget-form button{width:100%}
  .top-actions .save-state{display:none}
 }
+
+.quick-form{display:flex;gap:8px;margin-bottom:12px}
+.quick-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#101622;color:var(--text);padding:11px 12px;font:inherit;font-size:12px}
+.quick-form input:focus{outline:none;border-color:#a98a58}
+@media(max-width:420px){.quick-form{align-items:stretch}.quick-form button{padding-left:12px;padding-right:12px}}
