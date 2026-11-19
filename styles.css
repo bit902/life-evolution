@@ -165,3 +165,10 @@
 .today-progress-track{height:7px;border-radius:8px;background:#080c14;overflow:hidden}
 .today-progress-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#8bd5ae,#e9bd72);transition:width .2s}
 @media(max-width:420px){.focus-form{align-items:stretch}.focus-form button{padding-left:11px;padding-right:11px}.today-progress-head{align-items:flex-start;flex-direction:column;gap:4px}}
+
+/* Real growth tracking */
+.growth-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.growth-summary-grid article{display:grid;gap:6px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:13px;background:#171e2c}
+.growth-summary-grid article span,.growth-summary-grid article small{font-size:10px;color:var(--muted)}
+.growth-summary-grid article strong{font-size:17px;color:var(--gold2);overflow-wrap:anywhere}
+.growth-weekly{margin:0;padding:13px;border-radius:10px;background:#101622;color:#e0e5ef;font-size:12px;line-height:1.9}
