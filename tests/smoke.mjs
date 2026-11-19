@@ -57,6 +57,13 @@ try{
  await page.locator('#budgetForm button[type=submit]').click();
  assert.match(await page.locator('#budgetText').innerText(),/19.9%/);
  assert.equal(await page.locator('#transactionList .record-item').count(),2);
+ // Legacy data compatibility: missing transaction timestamps and duplicate habit dates
+ await page.evaluate(()=>{const key='life-evolution-v1',data=JSON.parse(localStorage.getItem(key));delete data.finance.transactions[0].createdAt;data.habits[0].checks=[new Date().toLocaleDateString('sv-SE'),new Date().toLocaleDateString('sv-SE')];localStorage.setItem(key,JSON.stringify(data))});
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#levelValue').waitFor();
+ assert.equal(await page.locator('#transactionList .record-item').count(),2,'legacy transactions without createdAt must still render');
+ const normalized=await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')));
+ assert.equal(normalized.habits[0].checks.length,1,'duplicate habit dates must be normalized');
  // Real growth tracking: body, learning, social and net-worth records
  await page.locator('[data-nav="growth"]').first().click();
  await page.locator('#bodyWeight').fill('68.5');
