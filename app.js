@@ -30,7 +30,7 @@ function sanitize(raw){
  const budgets={};if(validRecord(finance.budgets))Object.entries(finance.budgets).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&Number.isFinite(v)&&v>=0&&v<=999999999)budgets[m]=v;});
  const goals=Array.isArray(raw.goals)?raw.goals.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'&&g.title.trim().length>0&&g.title.length<=100&&['body','mind','discipline','social','wealth'].includes(g.dimension)&&['year','quarter','week'].includes(g.period)&&typeof g.targetDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(g.targetDate)&&Number.isInteger(g.progress)&&g.progress>=0&&g.progress<=100&&typeof g.createdAt==='string').map(g=>({...g,targetActions:Number.isInteger(g.targetActions)?Math.min(1000,Math.max(1,g.targetActions)):5,trackingMode:g.trackingMode===true})).slice(0,100):[];
  const profile=cleanProfile(raw.profile);
- const profileHistory=Array.isArray(raw.profileHistory)?raw.profileHistory.filter(x=>x&&typeof x.savedAt==='string'&&validRecord(x.profile)).map(x=>({savedAt:x.savedAt,profile:cleanProfile(x.profile)})).slice(-50):[];
+ const profileHistory=Array.isArray(raw.profileHistory)?raw.profileHistory.filter(x=>x&&typeof x.savedAt==='string'&&validRecord(x.profile)).map(x=>({savedAt:x.savedAt,profile:cleanProfile(x.profile)})).slice(-10):[];
  return {...base,...raw,profile,profileHistory,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},growth:{body,learning,social,wealth},goals,dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
 }
 function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return emptyState();const clean=sanitize(JSON.parse(raw)),normalized=JSON.stringify(clean);if(normalized!==raw)localStorage.setItem(KEY,normalized);return clean}catch(e){console.warn('读取数据失败',e);return emptyState()}}
@@ -226,7 +226,7 @@ function saveProfile(){
  for(const key of ['height','weight'])if(next[key]&&( !Number.isFinite(Number(next[key]))||Number(next[key])<=0||Number(next[key])>300)){toast(key==='height'?'身高请输入 0–300 cm':'体重请输入有效 kg 数值');return false}
  if(JSON.stringify(next)!==JSON.stringify(state.profile)){
   if(PROFILE_FIELDS.some(k=>state.profile[k]))state.profileHistory.push({savedAt:new Date().toISOString(),profile:{...state.profile}});
-  state.profileHistory=state.profileHistory.slice(-50);state.profile=next;persist();renderProfile();$('profileSaveHint').textContent='已保存 · '+new Date().toLocaleString();toast('个人档案已保存并同步');
+  state.profileHistory=state.profileHistory.slice(-10);state.profile=next;persist();renderProfile();$('profileSaveHint').textContent='已保存 · '+new Date().toLocaleString();toast('个人档案已保存并同步');
  }else toast('档案没有变化');
  return true;
 }
@@ -280,7 +280,7 @@ function recoveryEntries(){
 }
 function recoverySummary(data){
  const journalCount=validRecord(data.journal)?Object.keys(data.journal).filter(k=>typeof data.journal[k]==='string'&&data.journal[k].trim()).length:0;
- return 'LV.'+levelInfo(data.xp||0).level+' · 任务 '+(data.tasks?.length||0)+' · 训练 '+(data.fitness?.workouts?.length||0)+' · 账单 '+(data.finance?.transactions?.length||0)+' · 日记 '+journalCount+' 天';
+ return '档案 '+(PROFILE_FIELDS.some(k=>data.profile?.[k])?'已填写':'空')+' · LV.'+levelInfo(data.xp||0).level+' · 任务 '+(data.tasks?.length||0)+' · 训练 '+(data.fitness?.workouts?.length||0)+' · 账单 '+(data.finance?.transactions?.length||0)+' · 日记 '+journalCount+' 天';
 }
 function renderRecoveryCenter(){
  const hint=$('recoveryBackupHint'),center=$('recoveryCenter');if(!center)return;
