@@ -124,7 +124,8 @@ try{
  assert.equal(backup.version,1);
  assert.equal(backup.fitness.workouts.length,1);
  assert.equal(backup.quickNotes.length,1);
- assert.equal(backup.finance.transactions.length,2);\n assert.equal(backup.growth.learning.length,1);
+ assert.equal(backup.finance.transactions.length,2);
+ assert.equal(backup.growth.learning.length,1);
  assert.equal(backup.growth.body.length,1);
  assert.equal(backup.growth.social.length,1);
  assert.equal(backup.growth.wealth.length,1);
