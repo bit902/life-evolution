@@ -83,7 +83,23 @@ try{
  assert.equal(growthState.growth.learning.length,1);
  assert.equal(growthState.growth.social.length,1);
  assert.equal(growthState.growth.wealth.length,1);
- // Tasks and habits
+ // Goal management: create, progress, auto-review and persistence
+ await page.locator('[data-nav="goals"]').first().click();
+ await page.locator('#goalTitle').fill('完成季度学习计划');
+ await page.locator('#goalDimension').selectOption('mind');
+ await page.locator('#goalPeriod').selectOption('quarter');
+ await page.locator('#goalDeadline').fill('2026-12-31');
+ await page.locator('#goalForm button[type=submit]').click();
+ assert.equal(await page.locator('#goalList .goal-card').count(),1);
+ assert.match(await page.locator('#goalCount').innerText(),/1 个进行中/);
+ await page.locator('#goalList [data-goal-action="add"]').click();
+ assert.match(await page.locator('#goalList .goal-progress-label').innerText(),/10%/);
+ assert.match(await page.locator('#goalReview').innerText(),/尚未启动|节奏正常/);
+ const savedGoal=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1'))).goals[0];
+ assert.equal(savedGoal.progress,10);assert.equal(savedGoal.title,'完成季度学习计划');
+ await page.locator('#goalList [data-goal-action="complete"]').click();
+ assert.match(await page.locator('#goalCount').innerText(),/1 个已完成/);
+// Tasks and habits
  await page.locator('[data-nav="quests"]').first().click();
  assert.match(await page.locator('#taskCount').innerText(),/0 \/ 0/);
  await page.locator('#taskInput').fill('自动化测试任务');
