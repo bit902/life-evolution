@@ -95,6 +95,8 @@ try{
  await page.locator('#quickInput').fill('临时想到的灵感');
  await page.locator('#quickForm button[type=submit]').click();
  assert.equal(await page.locator('#quickList .record-item').count(),1);
+ const restoredGrowth=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1'))).growth;
+ assert.equal(restoredGrowth.body.length,1);assert.equal(restoredGrowth.learning.length,1);assert.equal(restoredGrowth.social.length,1);assert.equal(restoredGrowth.wealth.length,1);
  await page.locator('#moodButtons button[data-mood="😊"]').click();
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#levelValue').waitFor();
@@ -123,6 +125,9 @@ try{
  assert.equal(backup.fitness.workouts.length,1);
  assert.equal(backup.quickNotes.length,1);
  assert.equal(backup.finance.transactions.length,2);\n assert.equal(backup.growth.learning.length,1);
+ assert.equal(backup.growth.body.length,1);
+ assert.equal(backup.growth.social.length,1);
+ assert.equal(backup.growth.wealth.length,1);
  assert.equal(backup.journal[Object.keys(backup.journal)[0]],'自动化测试日记');
  await page.locator('#resetBtn').click();
  await page.locator('[data-nav="quests"]').first().click();
@@ -170,5 +175,5 @@ try{
  assert.equal(await authPage.locator('#authScreen').isVisible(),false);
  assert.deepEqual(authErrors,[]);
  await authContext.close();
- console.log('PASS: auth, independent navigation, 12-week fitness plan display, workout logging and XP, finance income/expense/budget, tasks, habits, journal/mood persistence, achievements, backup/restore, invalid backup rejection, corrupt-storage recovery, mobile layout, no browser errors');
+ console.log('PASS: auth, growth tracking and import/export, independent navigation, 12-week fitness plan display, workout logging and XP, finance income/expense/budget, tasks, habits, journal/mood persistence, achievements, backup/restore, invalid backup rejection, corrupt-storage recovery, mobile layout, no browser errors');
 }finally{if(browser)await browser.close();server.kill('SIGTERM')}
