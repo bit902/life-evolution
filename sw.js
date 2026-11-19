@@ -1,4 +1,4 @@
-const CACHE='life-evolution-zhu-preview-v1';
+const CACHE='life-evolution-zhu-v2';
 const ASSETS=['./','./index.html','./styles.css','./app.js','./auth.js','./manifest.json','./icon.svg'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith('life-evolution-')&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim();})());});
