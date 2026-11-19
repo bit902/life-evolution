@@ -119,7 +119,7 @@ function renderGrowth(){
  const weekLearn=recent(g.learning).reduce((n,x)=>n+x.minutes,0);
  const weekSocial=recent(g.social).length;
  const weekWorkouts=recent(state.fitness.workouts).length;
- const weekTasks=recent(state.tasks).filter(x=>x.done).length;
+ const weekTasks=recent(state.tasks.filter(x=>x.done&&x.completedAt).map(x=>({date:x.completedAt}))).length;
  const weekHabits=state.habits.reduce((n,h)=>n+recent(h.checks.map(date=>({date}))).length,0);
  $('growthWeekly').textContent='近 7 天：训练 '+weekWorkouts+' 次 · 完成任务 '+weekTasks+' 项 · 习惯打卡 '+weekHabits+' 次 · 学习 '+weekLearn+' 分钟 · 社交 '+weekSocial+' 次';
  const month=today().slice(0,7),monthStart=month+'-01';
@@ -129,7 +129,7 @@ function renderGrowth(){
  const monthLearning=inMonth(g.learning,month).reduce((n,x)=>n+x.minutes,0),prevLearning=inMonth(g.learning,previousMonth).reduce((n,x)=>n+x.minutes,0);
  const monthWorkouts=inMonth(state.fitness.workouts,month).length,prevWorkouts=inMonth(state.fitness.workouts,previousMonth).length;
  const monthSocial=inMonth(g.social,month).length,prevSocial=inMonth(g.social,previousMonth).length;
- const monthTasks=state.tasks.filter(x=>x.done&&x.createdAt.startsWith(month)).length,prevTasks=state.tasks.filter(x=>x.done&&x.createdAt.startsWith(previousMonth)).length;
+ const monthTasks=state.tasks.filter(x=>x.done&&x.completedAt&&x.completedAt.startsWith(month)).length,prevTasks=state.tasks.filter(x=>x.done&&x.completedAt&&x.completedAt.startsWith(previousMonth)).length;
  const change=(n,p)=>p===0?(n?'较上月新增':'上月暂无记录'):(n-p>0?'较上月 +'+(n-p):n-p<0?'较上月 '+(n-p):'与上月持平');
  $('growthMonthLearning').textContent=monthLearning+' 分钟';$('growthLearningChange').textContent=change(monthLearning,prevLearning);
  $('growthMonthWorkouts').textContent=monthWorkouts+' 次';$('growthWorkoutChange').textContent=change(monthWorkouts,prevWorkouts);
@@ -152,7 +152,7 @@ function renderGrowth(){
  const dayMs=86400000,dayStart=new Date(today()+'T12:00:00');
  const daysAgo=n=>new Date(dayStart.getTime()-n*dayMs);
  const inRange=(rows,from,to)=>rows.filter(x=>{const d=new Date(x.date+'T12:00:00');return d>=from&&d<to});
- const tasksDone=state.tasks.filter(x=>x.done).map(x=>({date:x.createdAt}));
+ const tasksDone=state.tasks.filter(x=>x.done&&x.completedAt).map(x=>({date:x.completedAt}));
  const habitChecks=state.habits.flatMap(h=>h.checks.map(date=>({date})));
  const prevStart=daysAgo(60),currentStart=daysAgo(30),tomorrow=daysAgo(-1);
  const recent30=rows=>inRange(rows,currentStart,tomorrow),previous30=rows=>inRange(rows,prevStart,currentStart);
