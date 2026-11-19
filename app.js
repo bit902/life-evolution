@@ -6,7 +6,10 @@ const monthNow=()=>today().slice(0,7);
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 let growthSuggestedTask=null;
 const categories=['body','mind','discipline','social','wealth'];
-const emptyState=()=>({version:1,xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},quickNotes:[],stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}},dailyFocus:{date:'',title:'',done:false},growth:{body:[],learning:[],social:[],wealth:[]},goals:[]});
+const PROFILE_FIELDS=['preferredName','birthDate','city','occupation','education','bio','height','weight','healthNotes','skills','interests','strengths','weaknesses','incomeSources','financialGoals','values','principles','longTermGoals','socialNotes'];
+const emptyProfile=()=>Object.fromEntries(PROFILE_FIELDS.map(k=>[k,'']));
+const cleanProfile=value=>{const out=emptyProfile();if(validRecord(value))PROFILE_FIELDS.forEach(k=>{if(typeof value[k]==='string')out[k]=value[k].slice(0,k==='bio'||k==='longTermGoals'?1000:800)});return out};
+const emptyState=()=>({version:1,profile:emptyProfile(),profileHistory:[],xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},quickNotes:[],stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}},dailyFocus:{date:'',title:'',done:false},growth:{body:[],learning:[],social:[],wealth:[]},goals:[]});
 function validRecord(v){return v&&typeof v==='object'&&!Array.isArray(v);}
 function sanitize(raw){
  const base=emptyState();if(!validRecord(raw)||raw.version!==1||!Array.isArray(raw.tasks)||!Array.isArray(raw.habits)||!Number.isFinite(raw.xp)||raw.xp<0)throw new Error('数据格式无效');
@@ -26,7 +29,9 @@ function sanitize(raw){
  const transactions=Array.isArray(finance.transactions)?finance.transactions.filter(t=>t&&typeof t.id==='string'&&['income','expense'].includes(t.type)&&Number.isFinite(t.amount)&&t.amount>0&&t.amount<=999999999&&typeof t.category==='string'&&typeof t.date==='string'&&typeof t.note==='string'):base.finance.transactions;
  const budgets={};if(validRecord(finance.budgets))Object.entries(finance.budgets).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&Number.isFinite(v)&&v>=0&&v<=999999999)budgets[m]=v;});
  const goals=Array.isArray(raw.goals)?raw.goals.filter(g=>g&&typeof g.id==='string'&&typeof g.title==='string'&&g.title.trim().length>0&&g.title.length<=100&&['body','mind','discipline','social','wealth'].includes(g.dimension)&&['year','quarter','week'].includes(g.period)&&typeof g.targetDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(g.targetDate)&&Number.isInteger(g.progress)&&g.progress>=0&&g.progress<=100&&typeof g.createdAt==='string').map(g=>({...g,targetActions:Number.isInteger(g.targetActions)?Math.min(1000,Math.max(1,g.targetActions)):5,trackingMode:g.trackingMode===true})).slice(0,100):[];
- return {...base,...raw,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},growth:{body,learning,social,wealth},goals,dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
+ const profile=cleanProfile(raw.profile);
+ const profileHistory=Array.isArray(raw.profileHistory)?raw.profileHistory.filter(x=>x&&typeof x.savedAt==='string'&&validRecord(x.profile)).map(x=>({savedAt:x.savedAt,profile:cleanProfile(x.profile)})).slice(-50):[];
+ return {...base,...raw,profile,profileHistory,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},quickNotes:Array.isArray(raw.quickNotes)?raw.quickNotes.filter(n=>n&&typeof n.id==='string'&&typeof n.date==='string'&&typeof n.text==='string'&&typeof n.createdAt==='string').slice(0,1000):[],fitness:{workouts,startDate},finance:{transactions,budgets},growth:{body,learning,social,wealth},goals,dailyFocus:validRecord(raw.dailyFocus)&&typeof raw.dailyFocus.title==='string'?{date:typeof raw.dailyFocus.date==='string'?raw.dailyFocus.date:'',title:raw.dailyFocus.title.slice(0,100),done:raw.dailyFocus.done===true}:{date:'',title:'',done:false}};
 }
 function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return emptyState();const clean=sanitize(JSON.parse(raw)),normalized=JSON.stringify(clean);if(normalized!==raw)localStorage.setItem(KEY,normalized);return clean}catch(e){console.warn('读取数据失败',e);return emptyState()}}
 let state=load(),activePage='home',phase=1,workoutDay='A',renderedExerciseType=null;
@@ -200,7 +205,40 @@ function renderGoals(){
  if(!suggestions.length)review.innerHTML='<div class="empty-state">目前没有需要调整的目标。先设定一个清晰目标。</div>';
  else suggestions.slice(0,3).forEach(s=>{const row=document.createElement('article');row.className='goal-review-item'+(s.urgent?' urgent':'');const title=document.createElement('strong');title.textContent=s.title;const advice=document.createElement('p');advice.textContent=s.advice;row.append(title,advice);review.append(row)});
 }
-function renderAll(){renderHero();renderGoals();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats();renderGrowth();renderWeeklyReview()}
+function renderProfile(){
+ const form=$('profileForm');if(!form)return;
+ PROFILE_FIELDS.forEach(key=>{const field=$('profile'+key[0].toUpperCase()+key.slice(1));if(field&&document.activeElement!==field)field.value=state.profile[key]||''});
+ const list=$('profileHistory');list.innerHTML='';$('profileHistoryCount').textContent=state.profileHistory.length+' 个版本';
+ if(!state.profileHistory.length){list.innerHTML='<div class="empty-state">还没有历史版本。首次修改档案后，系统会自动保存旧版本。</div>';return}
+ [...state.profileHistory].reverse().forEach((entry,index)=>{
+  const row=document.createElement('article');row.className='record-item profile-history-item';
+  const copy=document.createElement('div');copy.className='record-copy';
+  const title=document.createElement('strong');title.textContent='历史版本 · '+new Date(entry.savedAt).toLocaleString();
+  const count=document.createElement('p');count.textContent='已填写 '+PROFILE_FIELDS.filter(k=>entry.profile[k]).length+' 项资料';
+  copy.append(title,count);
+  const restore=document.createElement('button');restore.type='button';restore.className='outline-button';restore.textContent='恢复此版本';restore.dataset.profileRestore=String(index);
+  row.append(copy,restore);list.append(row);
+ });
+}
+function saveProfile(){
+ const next={};PROFILE_FIELDS.forEach(key=>{const field=$('profile'+key[0].toUpperCase()+key.slice(1));next[key]=field?field.value.trim():''});
+ if(next.birthDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(next.birthDate)){toast('请检查出生日期');return false}
+ for(const key of ['height','weight'])if(next[key]&&( !Number.isFinite(Number(next[key]))||Number(next[key])<=0||Number(next[key])>300)){toast(key==='height'?'身高请输入 0–300 cm':'体重请输入有效 kg 数值');return false}
+ if(JSON.stringify(next)!==JSON.stringify(state.profile)){
+  if(PROFILE_FIELDS.some(k=>state.profile[k]))state.profileHistory.push({savedAt:new Date().toISOString(),profile:{...state.profile}});
+  state.profileHistory=state.profileHistory.slice(-50);state.profile=next;persist();renderProfile();$('profileSaveHint').textContent='已保存 · '+new Date().toLocaleString();toast('个人档案已保存并同步');
+ }else toast('档案没有变化');
+ return true;
+}
+$('profileForm').addEventListener('submit',e=>{e.preventDefault();saveProfile()});
+$('profileHistory').addEventListener('click',e=>{
+ const button=e.target.closest('[data-profile-restore]');if(!button)return;
+ const entry=state.profileHistory[Number(button.dataset.profileRestore)];if(!entry)return;
+ if(!confirm('恢复这个历史档案版本？当前档案会先保存为历史版本。'))return;
+ if(PROFILE_FIELDS.some(k=>state.profile[k]))state.profileHistory.push({savedAt:new Date().toISOString(),profile:{...state.profile}});
+ state.profileHistory=state.profileHistory.slice(-50);state.profile={...entry.profile};persist();renderProfile();toast('历史档案已恢复');
+});
+function renderAll(){renderProfile();renderHero();renderGoals();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats();renderGrowth();renderWeeklyReview()}
 function showPage(page){if(!document.querySelector('[data-page="'+page+'"]'))return;activePage=page;document.querySelectorAll('.page-view').forEach(p=>p.classList.toggle('active',p.dataset.page===page));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===page));window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){e.preventDefault();showPage(nav.dataset.nav)}});
 $('bodyGrowthForm').addEventListener('submit',e=>{e.preventDefault();const weight=Number($('bodyWeight').value),waist=$('bodyWaist').value===''?0:Number($('bodyWaist').value);if(!Number.isFinite(weight)||weight<20||weight>500||!Number.isFinite(waist)||waist<0||waist>300){toast('请检查体重和腰围数值');return}state.growth.body.unshift({id:uid(),date:$('bodyDate').value||today(),weight,waist});persist();renderGrowth();renderWeeklyReview();$('bodyWeight').value='';$('bodyWaist').value='';toast('身体数据已记录')});
