@@ -216,7 +216,7 @@ function renderProfile(){
   const title=document.createElement('strong');title.textContent='历史版本 · '+new Date(entry.savedAt).toLocaleString();
   const count=document.createElement('p');count.textContent='已填写 '+PROFILE_FIELDS.filter(k=>entry.profile[k]).length+' 项资料';
   copy.append(title,count);
-  const restore=document.createElement('button');restore.type='button';restore.className='outline-button';restore.textContent='恢复此版本';restore.dataset.profileRestore=String(index);
+  const restore=document.createElement('button');restore.type='button';restore.className='outline-button';restore.textContent='恢复此版本';restore.dataset.profileRestore=String(state.profileHistory.length-1-index);
   row.append(copy,restore);list.append(row);
  });
 }
