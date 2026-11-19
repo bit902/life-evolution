@@ -58,9 +58,12 @@ try{
  await page.locator('#bodyWeight').fill('68.5');
  await page.locator('#bodyWaist').fill('82');
  await page.locator('#bodyGrowthForm button[type=submit]').click();
+ await page.locator('#learningDate').fill(await page.evaluate(()=>new Date().toLocaleDateString('sv-SE')));
  await page.locator('#learningMinutes').fill('35');
  await page.locator('#learningTopic').fill('自动化测试学习');
  await page.locator('#learningForm button[type=submit]').click();
+ await page.getByText('学习记录已保存').waitFor();
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).growth.learning[0].minutes),35);
  await page.locator('#socialNote').fill('联系朋友');
  await page.locator('#socialForm button[type=submit]').click();
  await page.locator('#wealthAssets').fill('12000');
@@ -71,6 +74,8 @@ try{
  assert.equal(await page.locator('#growthSocial').innerText(),'1 次');
  assert.equal(await page.locator('#growthNetWorth').innerText(),'¥10000.00');
  assert.equal(await page.locator('#growthEngine .growth-engine-row').count(),5);
+ assert.equal(await page.locator('#weeklyReviewStats .weekly-review-stat').count(),5);
+ assert.ok((await page.locator('#weeklyReviewNext').innerText()).length>0);
  assert.equal(await page.locator('#growthEngine .growth-engine-row').first().locator('.growth-engine-head b').innerText(),'24/100');
  assert.equal(await page.locator('#growthEngine .growth-engine-row').nth(1).locator('.growth-engine-head b').innerText(),'待积累');
  assert.ok((await page.locator('#growthNextTitle').innerText()).length>0);
