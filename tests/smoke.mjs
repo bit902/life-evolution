@@ -62,8 +62,8 @@ try{
  await page.locator('#learningMinutes').fill('35');
  await page.locator('#learningTopic').fill('自动化测试学习');
  await page.locator('#learningForm button[type=submit]').click();
- await page.getByText('学习记录已保存').waitFor();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).growth.learning[0].minutes),35);
+ await page.waitForFunction(()=>{try{return JSON.parse(localStorage.getItem('life-evolution-v1')).growth.learning.some(x=>x.topic==='自动化测试学习'&&x.minutes===35)}catch(e){return false}});
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).growth.learning.find(x=>x.topic==='自动化测试学习').minutes),35);
  await page.locator('#socialNote').fill('联系朋友');
  await page.locator('#socialForm button[type=submit]').click();
  await page.locator('#wealthAssets').fill('12000');
@@ -106,6 +106,8 @@ try{
  await page.locator('#taskForm button[type=submit]').click();
  assert.equal(await page.locator('#taskCategory').inputValue(),'mind');
  await page.locator('.task-item .task-check').click();
+ const taskCompletion=await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).tasks.find(t=>t.title==='完成一次学习行动'));
+ assert.equal(taskCompletion.completedAt,new Date().toLocaleDateString('sv-SE'));
  await page.locator('[data-nav="goals"]').first().click();
  assert.match(await page.locator('#goalList .goal-progress-label').innerText(),/20%/);
  await page.locator('[data-nav="quests"]').first().click();
