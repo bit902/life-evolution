@@ -24,12 +24,12 @@ try{
  // Navigation and fitness module
  await page.locator('[data-nav="fitness"]').first().click();
  assert.equal(await page.locator('.page-view:visible').getAttribute('data-page'),'fitness');
- await page.locator('[data-phase="2"]').click();
- assert.equal(await page.locator('[data-phase="2"]').getAttribute('class'),'phase-tab active');
- await page.locator('[data-phase="3"]').click();
+ await page.locator('.page-view:visible [data-phase="2"]').click();
+ assert.equal(await page.locator('.page-view:visible [data-phase="2"]').getAttribute('class'),'phase-tab active');
+ await page.locator('.page-view:visible [data-phase="3"]').click();
  assert.match(await page.locator('#programList').innerText(),/3×10–12/);
  assert.match(await page.locator('#programList').innerText(),/标准引体尝试 4×1–3/);
- await page.locator('[data-phase="2"]').click();
+ await page.locator('.page-view:visible [data-phase="2"]').click();
  await page.locator('[data-workout="B"]').click();
  assert.match(await page.locator('#trainingWeek').innerText(),/B 日/);
  await page.locator('#workoutDate').fill('2026-11-19');
