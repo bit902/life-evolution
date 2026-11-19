@@ -1,7 +1,7 @@
 {
-  "name": "人生进化 · Life Evolution",
-  "short_name": "人生进化",
-  "description": "把每天的行动变成经验与成长",
+  "name": "系统",
+  "short_name": "系统",
+  "description": "记录行动，持续成长",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
