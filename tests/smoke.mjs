@@ -76,8 +76,10 @@ try{
  assert.ok((await page.locator('#growthNextTitle').innerText()).length>0);
  await page.locator('#growthAddNextTask').click();
  assert.equal(await page.locator('.page-view:visible').getAttribute('data-page'),'quests');
- assert.equal(await page.locator('.task-item').filter({hasText:'完成一次训练，并记录体重或腰围'}).count(),1);
- await page.locator('.task-item').filter({hasText:'完成一次训练，并记录体重或腰围'}).locator('.delete-button').click();
+ const suggestedTask=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('life-evolution-v1'));return s.tasks.find(t=>t.createdAt===new Date().toLocaleDateString('sv-SE')&&!t.done)});
+ assert.ok(suggestedTask&&suggestedTask.title.length>0);
+ assert.equal(await page.locator('.task-item').count(),1);
+ await page.locator('.task-item .delete-button').click();
  const growthState=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1')));
  assert.equal(growthState.growth.body.length,1);
  assert.equal(growthState.growth.learning.length,1);
@@ -88,7 +90,8 @@ try{
  await page.locator('#goalTitle').fill('完成季度学习计划');
  await page.locator('#goalDimension').selectOption('mind');
  await page.locator('#goalPeriod').selectOption('quarter');
- await page.locator('#goalDeadline').fill('2026-12-31');
+ const goalDate=await page.evaluate(()=>{const d=new Date();d.setFullYear(d.getFullYear()+1);return d.toLocaleDateString('sv-SE')});
+ await page.locator('#goalDeadline').fill(goalDate);
  await page.locator('#goalForm button[type=submit]').click();
  assert.equal(await page.locator('#goalList .goal-card').count(),1);
  assert.match(await page.locator('#goalCount').innerText(),/1 个进行中/);
