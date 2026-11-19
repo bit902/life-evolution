@@ -66,6 +66,9 @@ try{
  await page.locator('[data-nav="journal"]').first().click();
  await page.locator('#journalInput').fill('自动化测试日记');
  await page.locator('#saveJournalBtn').click();
+ await page.locator('#quickInput').fill('临时想到的灵感');
+ await page.locator('#quickForm button[type=submit]').click();
+ assert.equal(await page.locator('#quickList .record-item').count(),1);
  await page.locator('#moodButtons button[data-mood="😊"]').click();
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#levelValue').waitFor();
@@ -92,14 +95,18 @@ try{
  const backup=JSON.parse(await fs.readFile(backupPath,'utf8'));
  assert.equal(backup.version,1);
  assert.equal(backup.fitness.workouts.length,1);
+ assert.equal(backup.quickNotes.length,1);
  assert.equal(backup.finance.transactions.length,2);
  assert.equal(backup.journal[Object.keys(backup.journal)[0]],'自动化测试日记');
  await page.locator('#resetBtn').click();
+ await page.locator('[data-nav="quests"]').first().click();
  assert.equal(await page.locator('#taskCount').innerText(),'0 / 0 完成');
  await page.locator('#backupBtn').click();
  await page.locator('#importInput').setInputFiles(backupPath);
  await page.waitForFunction(()=>document.querySelector('#journalInput')?.value==='自动化测试日记');
+ await page.locator('[data-nav="journal"]').first().click();
  assert.equal(await page.locator('#journalInput').inputValue(),'自动化测试日记');
+ assert.equal(await page.locator('#quickList .record-item').count(),1);
  assert.equal(await page.locator('.task-item').count(),2);
  assert.equal(await page.locator('#workoutTotal').innerText(),'1 次');
  assert.equal(await page.locator('#transactionTotal').innerText(),'2 笔');
