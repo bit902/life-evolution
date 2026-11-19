@@ -64,6 +64,25 @@ try{
  assert.equal(await page.locator('#transactionList .record-item').count(),2,'legacy transactions without createdAt must still render');
  const normalized=await page.evaluate(()=>JSON.parse(localStorage.getItem('life-evolution-v1')));
  assert.equal(normalized.habits[0].checks.length,1,'duplicate habit dates must be normalized');
+ // Personal profile lifecycle: save, reload, edit/history, restore, export/import coverage.
+ await page.locator('[data-nav="profile"]').first().click();
+ await page.locator('#profilePreferredName').fill('测试档案昵称');
+ await page.locator('#profileOccupation').fill('测试职业');
+ await page.locator('#profileHeight').fill('175');
+ await page.locator('#profileLongTermGoals').fill('五维全面成长');
+ await page.locator('#profileForm button[type=submit]').click();
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).profile?.preferredName==='测试档案昵称');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#levelValue').waitFor();
+ await page.locator('[data-nav="profile"]').first().click();
+ assert.equal(await page.locator('#profilePreferredName').inputValue(),'测试档案昵称','profile should persist after reload');
+ await page.locator('#profileOccupation').fill('更新后的职业');
+ await page.locator('#profileForm button[type=submit]').click();
+ assert.equal(await page.locator('#profileHistory .profile-history-item').count(),1,'editing a profile should preserve its previous version');
+ await page.locator('#profileHistory .profile-history-item button').first().click();
+ page.once('dialog',dialog=>dialog.accept());
+ await page.waitForFunction(()=>document.querySelector('#profileOccupation')?.value==='测试职业');
+ assert.equal(await page.locator('#profilePreferredName').inputValue(),'测试档案昵称');
  // Real growth tracking: body, learning, social and net-worth records
  await page.locator('[data-nav="growth"]').first().click();
  await page.locator('#bodyWeight').fill('68.5');
@@ -210,6 +229,7 @@ try{
  assert.equal(backup.growth.body.length,1);
  assert.equal(backup.growth.social.length,1);
  assert.equal(backup.growth.wealth.length,1);
+ assert.equal(backup.profile.preferredName,'测试档案昵称','profile must be included in complete backup');
  assert.equal(backup.journal[Object.keys(backup.journal)[0]],'自动化测试日记');
  await page.locator('#resetBtn').click();
  await page.locator('[data-nav="quests"]').first().click();
@@ -225,6 +245,8 @@ try{
  assert.equal(await page.locator('#workoutTotal').innerText(),'1 次');
  await page.locator('[data-nav="finance"]').first().click();
  assert.equal(await page.locator('#transactionTotal').innerText(),'2 笔');
+ await page.locator('[data-nav="profile"]').first().click();
+ assert.equal(await page.locator('#profilePreferredName').inputValue(),'测试档案昵称','profile must survive import restore');
  await page.locator('[data-nav="data"]').first().click();
  assert.ok(await page.locator('#recoveryCenter .recovery-item').count()>=1,'daily recovery snapshots should be visible');
  assert.ok(await page.locator('#recoveryCenter .recovery-restore').first().isEnabled(),'valid recovery snapshots should be restorable');
