@@ -82,11 +82,11 @@
     }
     localStorage.setItem(OWNER_KEY, userId);
   }
-  async function enter(token, userId) {
+  async function enter(token, userId, userEmail) {
     localStorage.setItem(SESSION_KEY, token);
     try {
       await syncOnLogin(userId);
-      loadApp({ id: userId, email: result.user.email });
+      loadApp({ id: userId, email: userEmail });
     } catch (error) {
       localStorage.removeItem(SESSION_KEY);
       throw error;
@@ -113,7 +113,7 @@
         result = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, passwordHash }) });
       }
       passwordInput.value = '';
-      await enter(result.token, result.user.id);
+      await enter(result.token, result.user.id, result.user.email);
     } catch (error) { showMessage(error.message); }
     finally { busy = false; submit.disabled = false; }
   });
