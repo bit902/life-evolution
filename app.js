@@ -88,7 +88,33 @@ function renderGrowth(){
  const weekTasks=recent(state.tasks).filter(x=>x.done).length;
  const weekHabits=state.habits.reduce((n,h)=>n+recent(h.checks.map(date=>({date}))).length,0);
  $('growthWeekly').textContent='近 7 天：训练 '+weekWorkouts+' 次 · 完成任务 '+weekTasks+' 项 · 习惯打卡 '+weekHabits+' 次 · 学习 '+weekLearn+' 分钟 · 社交 '+weekSocial+' 次';
- const list=$('growthHistory');list.innerHTML='';
+ const month=today().slice(0,7),monthStart=month+'-01';
+ const previousDate=new Date(monthStart+'T12:00:00');previousDate.setMonth(previousDate.getMonth()-1);
+ const previousMonth=previousDate.toLocaleDateString('sv-SE').slice(0,7);
+ const inMonth=(rows,m)=>rows.filter(x=>x.date.startsWith(m));
+ const monthLearning=inMonth(g.learning,month).reduce((n,x)=>n+x.minutes,0),prevLearning=inMonth(g.learning,previousMonth).reduce((n,x)=>n+x.minutes,0);
+ const monthWorkouts=inMonth(state.fitness.workouts,month).length,prevWorkouts=inMonth(state.fitness.workouts,previousMonth).length;
+ const monthSocial=inMonth(g.social,month).length,prevSocial=inMonth(g.social,previousMonth).length;
+ const monthTasks=state.tasks.filter(x=>x.done&&x.createdAt.startsWith(month)).length,prevTasks=state.tasks.filter(x=>x.done&&x.createdAt.startsWith(previousMonth)).length;
+ const change=(n,p)=>p===0?(n?'较上月新增':'上月暂无记录'):(n-p>0?'较上月 +'+(n-p):n-p<0?'较上月 '+(n-p):'与上月持平');
+ $('growthMonthLearning').textContent=monthLearning+' 分钟';$('growthLearningChange').textContent=change(monthLearning,prevLearning);
+ $('growthMonthWorkouts').textContent=monthWorkouts+' 次';$('growthWorkoutChange').textContent=change(monthWorkouts,prevWorkouts);
+ $('growthMonthSocial').textContent=monthSocial+' 次';$('growthSocialChange').textContent=change(monthSocial,prevSocial);
+ $('growthMonthTasks').textContent=monthTasks+' 项';$('growthTaskChange').textContent=change(monthTasks,prevTasks);
+ const dimensionRows=[
+  ['身体','训练 '+recent(state.fitness.workouts).length+' 次 · 身体测量 '+recent(g.body).length+' 次'],
+  ['智力','学习 '+weekLearn+' 分钟'],
+  ['纪律','任务完成 '+weekTasks+' 项 · 习惯打卡 '+weekHabits+' 次'],
+  ['社交','有效社交行动 '+weekSocial+' 次'],
+  ['财富','本月记账 '+state.finance.transactions.filter(x=>x.date.startsWith(month)).length+' 笔 · 资产快照 '+inMonth(g.wealth,month).length+' 次']
+ ];
+ const dimensions=$('growthDimensions');dimensions.innerHTML='';
+ dimensionRows.forEach(([name,detail])=>{const row=document.createElement('div');row.className='growth-dimension-row';const strong=document.createElement('strong');strong.textContent=name;const span=document.createElement('span');span.textContent=detail;row.append(strong,span);dimensions.append(row)});
+ const monthKeys=[];for(let n=5;n>=0;n--){const d=new Date(monthStart+'T12:00:00');d.setMonth(d.getMonth()-n);monthKeys.push(d.toLocaleDateString('sv-SE').slice(0,7))}
+ const drawTrend=(id,values,suffix)=>{const root=$(id);root.innerHTML='';const max=Math.max(1,...values.map(x=>x.value));values.forEach(x=>{const col=document.createElement('div');col.className='trend-column';const value=document.createElement('span');value.textContent=x.value+suffix;const track=document.createElement('div');track.className='trend-track';const bar=document.createElement('i');bar.style.height=Math.max(3,x.value/max*100)+'%';track.append(bar);const label=document.createElement('small');label.textContent=x.month.slice(5)+'月';col.append(value,track,label);root.append(col)})};
+ drawTrend('learningTrend',monthKeys.map(m=>({month:m,value:inMonth(g.learning,m).reduce((n,x)=>n+x.minutes,0)})),'分');
+ drawTrend('workoutTrend',monthKeys.map(m=>({month:m,value:inMonth(state.fitness.workouts,m).length})),'次');
+  const list=$('growthHistory');list.innerHTML='';
  const rows=[
   ...g.body.map(x=>({...x,type:'身体',detail:x.weight+' kg'+(x.waist?' · 腰围 '+x.waist+' cm':'' )})),
   ...g.learning.map(x=>({...x,type:'学习',detail:x.minutes+' 分钟 · '+x.topic})),
