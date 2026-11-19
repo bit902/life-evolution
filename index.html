@@ -1,107 +1,22 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10131d">
-  <meta name="description" content="人生进化：把每天的行动变成经验与成长。">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css">
-  <title>人生进化 · Life Evolution</title>
-</head>
-<body>
-  <section class="auth-screen" id="authScreen">
-    <div class="auth-card">
-      <div class="auth-brand"><span>✦</span> 人生进化</div>
-      <span class="eyebrow">YOUR LIFE · YOUR QUEST</span>
-      <h1 id="authTitle">欢迎回来</h1>
-      <p class="auth-intro">登录后，你的成长记录将在设备间同步。</p>
-      <form id="authForm">
-        <label for="authEmail">邮箱地址</label>
-        <input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required>
-        <label for="authPassword">密码</label>
-        <input id="authPassword" type="password" autocomplete="current-password" minlength="10" maxlength="128" placeholder="至少 10 位" required>
-        <p class="auth-hint">密码至少 10 位。请妥善保管，当前版本不提供密码找回。</p>
-        <button class="primary-button auth-submit" id="authSubmit" type="submit">登录人生进化</button>
-      </form>
-      <p class="auth-message" id="authMessage" aria-live="polite"></p>
-      <button class="auth-switch" id="authSwitch" type="button">还没有账号？立即注册</button>
-      <p class="auth-privacy">一个邮箱只能注册一个账号。邮箱不会收到验证码；请使用你能长期使用的邮箱。</p>
-    </div>
-  </section>
-  <div class="app-shell" hidden>
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="人生进化首页"><span class="brand-mark">✦</span><span>人生进化</span></a>
-      <div class="top-actions"><span class="save-state" id="saveState">● 本地已保存</span><button class="outline-button" id="logoutBtn" type="button">退出</button><button class="icon-button" id="backupBtn" aria-label="数据备份" title="数据备份">↥</button></div>
-    </header>
-
-    <main>
-      <section class="hero-panel">
-        <div class="hero-glow"></div>
-        <div class="hero-topline"><span class="eyebrow">YOUR LIFE · YOUR QUEST</span><span class="date-chip" id="todayLabel"></span></div>
-        <div class="hero-content">
-          <div class="avatar-frame"><div class="avatar">⚔️</div><span class="online-dot"></span></div>
-          <div class="hero-identity"><p class="muted-label">冒险者</p><h1>进化者</h1><p class="rank-label" id="rankLabel">见习者 · LV.1</p></div>
-          <div class="level-orb"><span>LV</span><strong id="levelValue">1</strong></div>
-        </div>
-        <div class="xp-row"><span>经验值 XP</span><strong id="xpText">0 / 100</strong></div>
-        <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
-        <p class="next-level" id="nextLevelText">再获得 100 XP 即可升级</p>
-      </section>
-
-      <section class="section-block">
-        <div class="section-heading"><div><span class="eyebrow">CHARACTER STATUS</span><h2>角色属性</h2></div><span class="section-note">持续行动，提升能力</span></div>
-        <div class="stats-grid" id="statsGrid">
-          <article class="stat-card"><span class="stat-icon">💪</span><span class="stat-name">体能</span><strong id="stat-body">1</strong><div class="stat-meter"><i></i></div></article>
-          <article class="stat-card"><span class="stat-icon">🧠</span><span class="stat-name">智力</span><strong id="stat-mind">1</strong><div class="stat-meter"><i></i></div></article>
-          <article class="stat-card"><span class="stat-icon">🛡️</span><span class="stat-name">纪律</span><strong id="stat-discipline">1</strong><div class="stat-meter"><i></i></div></article>
-          <article class="stat-card"><span class="stat-icon">🤝</span><span class="stat-name">社交</span><strong id="stat-social">1</strong><div class="stat-meter"><i></i></div></article>
-          <article class="stat-card"><span class="stat-icon">💎</span><span class="stat-name">财富</span><strong id="stat-wealth">1</strong><div class="stat-meter"><i></i></div></article>
-        </div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-heading"><div><span class="eyebrow">DAILY QUESTS</span><h2>今日任务</h2></div><span class="counter-pill" id="taskCount">0 / 0 完成</span></div>
-        <form class="add-task-form" id="taskForm">
-          <input id="taskInput" maxlength="60" placeholder="添加一个今天要完成的任务…" autocomplete="off" required>
-          <select id="taskCategory" aria-label="任务属性"><option value="discipline">纪律</option><option value="body">体能</option><option value="mind">智力</option><option value="social">社交</option><option value="wealth">财富</option></select>
-          <button class="primary-button" type="submit">＋ 添加</button>
-        </form>
-        <div class="task-list" id="taskList"></div>
-      </section>
-
-      <section class="section-block">
-        <div class="section-heading"><div><span class="eyebrow">DAILY HABITS</span><h2>习惯养成</h2></div><span class="section-note">每天积累一点</span></div>
-        <form class="add-habit-form" id="habitForm"><input id="habitInput" maxlength="40" placeholder="添加一个想养成的习惯…" required><button class="outline-button" type="submit">添加习惯</button></form>
-        <div class="habit-list" id="habitList"></div>
-      </section>
-
-      <section class="section-block journal-section">
-        <div class="section-heading"><div><span class="eyebrow">DAILY LOG</span><h2>今日记录</h2></div><span class="section-note">记录也是一种成长</span></div>
-        <div class="mood-picker"><span>今天的状态</span><div id="moodButtons"><button type="button" data-mood="😊" aria-label="开心">😊</button><button type="button" data-mood="😌" aria-label="平静">😌</button><button type="button" data-mood="😐" aria-label="一般">😐</button><button type="button" data-mood="😓" aria-label="疲惫">😓</button><button type="button" data-mood="😔" aria-label="低落">😔</button></div></div>
-        <textarea id="journalInput" rows="4" maxlength="1200" placeholder="今天做得好的事、遇到的挑战、明天想改进的地方……"></textarea>
-        <div class="journal-footer"><span id="journalHint">内容自动保存在当前设备</span><button class="primary-button" id="saveJournalBtn" type="button">保存记录</button></div>
-      </section>
-
-      <section class="section-block achievements-section">
-        <div class="section-heading"><div><span class="eyebrow">ACHIEVEMENTS</span><h2>成就徽章</h2></div><span class="section-note" id="achievementCount">0 / 4 解锁</span></div>
-        <div class="achievement-grid" id="achievementGrid"></div>
-      </section>
-
-      <footer class="app-footer"><span>人生进化 · V1.0</span><span>每一次行动，都在升级。</span></footer>
-    </main>
-  </div>
-
-  <dialog id="backupDialog" class="backup-dialog">
-    <div class="dialog-head"><div><span class="eyebrow">DATA CENTER</span><h2>数据管理</h2></div><button class="icon-button" id="closeBackup" aria-label="关闭">×</button></div>
-    <p class="dialog-copy">当前版本会自动保存到这台设备。你可以导出 JSON 备份，或从备份文件恢复。</p>
-    <button class="primary-button full-button" id="exportBtn">导出数据备份</button>
-    <label class="import-label">从备份恢复<input id="importInput" type="file" accept="application/json,.json"></label>
-    <p class="privacy-note">云同步需要完成 Cloudflare 数据库配置后启用。个人数据按账号隔离；GitHub 备份启用后只保存加密副本。</p>
-    <button class="text-button danger-text" id="resetBtn">清空本机数据</button>
-  </dialog>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./auth.js"></script>
-  <script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
-</body>
-</html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#10131d"><meta name="description" content="人生进化：把每天的行动变成经验与成长。"><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./styles.css"><title>人生进化 · Life Evolution</title></head><body>
+<section class="auth-screen" id="authScreen"><div class="auth-card"><div class="auth-brand"><span>✦</span> 人生进化</div><span class="eyebrow">YOUR LIFE · YOUR QUEST</span><h1 id="authTitle">欢迎回来</h1><p class="auth-intro">登录后，你的成长记录将在设备间同步。</p><form id="authForm"><label for="authEmail">邮箱地址</label><input id="authEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required><label for="authPassword">密码</label><input id="authPassword" type="password" autocomplete="current-password" minlength="10" maxlength="128" placeholder="至少 10 位" required><p class="auth-hint">密码至少 10 位。请妥善保管，当前版本不提供密码找回。</p><button class="primary-button auth-submit" id="authSubmit" type="submit">登录人生进化</button></form><p class="auth-message" id="authMessage" aria-live="polite"></p><button class="auth-switch" id="authSwitch" type="button">还没有账号？立即注册</button><p class="auth-privacy">一个邮箱只能注册一个账号。邮箱不会收到验证码；请使用你能长期使用的邮箱。</p></div></section>
+<div class="app-shell" hidden><header class="topbar"><a class="brand" href="#" data-nav="home"><span class="brand-mark">✦</span><span>人生进化</span></a><div class="top-actions"><span class="save-state" id="saveState">● 本地已保存</span><button class="outline-button logout-button" id="logoutBtn" type="button">退出</button><button class="icon-button" id="backupBtn" aria-label="数据管理" title="数据管理">⚙</button></div></header>
+<nav class="main-nav" aria-label="主导航"><button class="nav-item active" data-nav="home"><span>⌂</span>总览</button><button class="nav-item" data-nav="fitness"><span>✚</span>健身</button><button class="nav-item" data-nav="finance"><span>￥</span>记账</button><button class="nav-item" data-nav="quests"><span>⚔</span>任务</button><button class="nav-item" data-nav="journal"><span>▤</span>日记</button><button class="nav-item" data-nav="achievements"><span>♛</span>成就</button></nav>
+<main>
+<div class="page-view active" data-page="home"><section class="hero-panel"><div class="hero-glow"></div><div class="hero-topline"><span class="eyebrow">YOUR LIFE · YOUR QUEST</span><span class="date-chip" id="todayLabel"></span></div><div class="hero-content"><div class="avatar-frame"><div class="avatar">⚔️</div><span class="online-dot"></span></div><div class="hero-identity"><p class="muted-label">冒险者</p><h1>进化者</h1><p class="rank-label" id="rankLabel">见习者 · LV.1</p></div><div class="level-orb"><span>LV</span><strong id="levelValue">1</strong></div></div><div class="xp-row"><span>经验值 XP</span><strong id="xpText">0 / 100</strong></div><div class="xp-track"><div class="xp-fill" id="xpFill"></div></div><p class="next-level" id="nextLevelText">再获得 100 XP 即可升级</p></section>
+<section class="section-block"><div class="section-heading"><div><span class="eyebrow">CHARACTER STATUS</span><h2>角色属性</h2></div><span class="section-note">持续行动，提升能力</span></div><div class="stats-grid"><article class="stat-card"><span class="stat-icon">💪</span><span class="stat-name">体能</span><strong id="stat-body">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">🧠</span><span class="stat-name">智力</span><strong id="stat-mind">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">🛡️</span><span class="stat-name">纪律</span><strong id="stat-discipline">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">🤝</span><span class="stat-name">社交</span><strong id="stat-social">1</strong><div class="stat-meter"><i></i></div></article><article class="stat-card"><span class="stat-icon">💎</span><span class="stat-name">财富</span><strong id="stat-wealth">1</strong><div class="stat-meter"><i></i></div></article></div></section>
+<section class="section-block"><div class="section-heading"><div><span class="eyebrow">TODAY AT A GLANCE</span><h2>今日概况</h2></div></div><div class="overview-grid"><button class="overview-card" data-nav="fitness"><span class="overview-icon">💪</span><span>今日训练</span><strong id="homeWorkout">0 次</strong><small>进入健身中心 →</small></button><button class="overview-card" data-nav="finance"><span class="overview-icon">💰</span><span>本月支出</span><strong id="homeExpense">¥0.00</strong><small>进入记账中心 →</small></button><button class="overview-card" data-nav="quests"><span class="overview-icon">⚔️</span><span>今日任务</span><strong id="homeTasks">0 / 0</strong><small>进入任务中心 →</small></button><button class="overview-card" data-nav="journal"><span class="overview-icon">📖</span><span>今日记录</span><strong id="homeJournal">未记录</strong><small>进入日记 →</small></button></div></section></div>
+<div class="page-view" data-page="fitness"><div class="page-title"><span class="eyebrow">FITNESS CENTER</span><h1>健身中心</h1><p>以自重训练建立力量与肌肉，持续记录每一次进步。</p></div><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">12 WEEK PROGRAM</span><h2>12 周自重训练</h2></div><span class="counter-pill" id="trainingWeek">第 1 周</span></div><div class="program-note">每周 3 天，A / B 交替，单次约 35–50 分钟。第 4、8、12 周末减量约 30%。引体向上使用你确认安全的门框顶部横梁。</div><div class="phase-tabs"><button class="phase-tab active" data-phase="1">第 1–4 周</button><button class="phase-tab" data-phase="2">第 5–8 周</button><button class="phase-tab" data-phase="3">第 9–12 周</button></div><div class="workout-switch"><button class="workout-tab active" data-workout="A">训练日 A</button><button class="workout-tab" data-workout="B">训练日 B</button></div><div id="programList" class="program-list"></div><p class="program-footnote">动作组数与次数是训练参考；引体向上按当前能力选择进阶动作。动作质量优先，不做到疼痛或力竭。</p></section>
+<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">WORKOUT LOG</span><h2>记录本次训练</h2></div></div><form id="workoutForm" class="stack-form"><label>训练类型<select id="workoutType"><option value="A">训练日 A</option><option value="B">训练日 B</option><option value="自由训练">自由训练</option></select></label><label>训练日期<input id="workoutDate" type="date" required></label><label>训练时长（分钟）<input id="workoutDuration" type="number" min="1" max="300" placeholder="例如 40" required></label><label>完成内容 / 备注<textarea id="workoutNotes" rows="3" maxlength="500" placeholder="记录动作完成情况、状态或下次调整…"></textarea></label><button class="primary-button" type="submit">保存训练记录 · +25 XP</button></form></section>
+<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">TRAINING HISTORY</span><h2>训练历史</h2></div><span class="counter-pill" id="workoutTotal">0 次</span></div><div id="workoutHistory" class="record-list"></div></section></div>
+<div class="page-view" data-page="finance"><div class="page-title"><span class="eyebrow">PERSONAL FINANCE</span><h1>记账中心</h1><p>清楚记录每一笔收入与支出，掌握现金流。</p></div><div class="finance-summary"><article><span>本月收入</span><strong id="monthIncome">¥0.00</strong></article><article><span>本月支出</span><strong id="monthExpense">¥0.00</strong></article><article><span>本月结余</span><strong id="monthBalance">¥0.00</strong></article></div>
+<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">ADD TRANSACTION</span><h2>记一笔</h2></div></div><form id="transactionForm" class="stack-form"><div class="segmented"><label><input type="radio" name="txType" value="expense" checked><span>支出</span></label><label><input type="radio" name="txType" value="income"><span>收入</span></label></div><label>金额（元）<input id="txAmount" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" placeholder="0.00" required></label><label>分类<select id="txCategory"><option value="餐饮">餐饮</option><option value="交通">交通</option><option value="购物">购物</option><option value="居住">居住</option><option value="娱乐">娱乐</option><option value="医疗">医疗</option><option value="学习">学习</option><option value="工资">工资</option><option value="兼职">兼职</option><option value="其他">其他</option></select></label><label>日期<input id="txDate" type="date" required></label><label>备注<input id="txNote" maxlength="80" placeholder="可选"></label><button class="primary-button" type="submit">保存账单</button></form></section>
+<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">MONTHLY BUDGET</span><h2>月度预算</h2></div></div><form id="budgetForm" class="budget-form"><label>本月支出预算（元）<input id="budgetAmount" type="number" min="0" max="999999999" step="0.01" placeholder="不设置预算可留空"></label><button class="outline-button" type="submit">保存预算</button></form><div class="budget-progress"><div class="budget-track"><i id="budgetFill"></i></div><p id="budgetText">尚未设置预算</p></div></section>
+<section class="panel-card"><div class="section-heading"><div><span class="eyebrow">TRANSACTION HISTORY</span><h2>账单明细</h2></div><span class="counter-pill" id="transactionTotal">0 笔</span></div><div class="filter-row"><select id="txMonthFilter" aria-label="筛选月份"></select><select id="txTypeFilter" aria-label="筛选类型"><option value="all">全部类型</option><option value="expense">支出</option><option value="income">收入</option></select></div><div id="transactionList" class="record-list"></div></section></div>
+<div class="page-view" data-page="quests"><div class="page-title"><span class="eyebrow">QUEST & HABITS</span><h1>任务与习惯</h1><p>把目标拆成今天可以完成的行动。</p></div><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">DAILY QUESTS</span><h2>今日任务</h2></div><span class="counter-pill" id="taskCount">0 / 0 完成</span></div><form class="add-task-form" id="taskForm"><input id="taskInput" maxlength="60" placeholder="添加一个今天要完成的任务…" autocomplete="off" required><select id="taskCategory" aria-label="任务属性"><option value="discipline">纪律</option><option value="body">体能</option><option value="mind">智力</option><option value="social">社交</option><option value="wealth">财富</option></select><button class="primary-button" type="submit">＋ 添加</button></form><div class="task-list" id="taskList"></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">DAILY HABITS</span><h2>习惯养成</h2></div><span class="section-note">每天积累一点</span></div><form class="add-habit-form" id="habitForm"><input id="habitInput" maxlength="40" placeholder="添加一个想养成的习惯…" required><button class="outline-button" type="submit">添加习惯</button></form><div class="habit-list" id="habitList"></div></section></div>
+<div class="page-view" data-page="journal"><div class="page-title"><span class="eyebrow">JOURNAL & MOOD</span><h1>日记与成长记录</h1><p>整理情绪，复盘行动，留下成长轨迹。</p></div><section class="panel-card journal-section"><div class="section-heading"><div><span class="eyebrow">DAILY LOG</span><h2>今日记录</h2></div></div><div class="mood-picker"><span>今天的状态</span><div id="moodButtons"><button type="button" data-mood="😊" aria-label="开心">😊</button><button type="button" data-mood="😌" aria-label="平静">😌</button><button type="button" data-mood="😐" aria-label="一般">😐</button><button type="button" data-mood="😓" aria-label="疲惫">😓</button><button type="button" data-mood="😔" aria-label="低落">😔</button></div></div><textarea id="journalInput" rows="6" maxlength="1200" placeholder="今天做得好的事、遇到的挑战、明天想改进的地方…"></textarea><div class="journal-footer"><span id="journalHint">内容自动保存</span><button class="primary-button" id="saveJournalBtn" type="button">保存记录</button></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">PAST NOTES</span><h2>历史记录</h2></div></div><div id="journalHistory" class="record-list"></div></section></div>
+<div class="page-view" data-page="achievements"><div class="page-title"><span class="eyebrow">ACHIEVEMENTS</span><h1>成就与成长</h1><p>每一个里程碑，都值得被记录。</p></div><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">BADGE COLLECTION</span><h2>成就徽章</h2></div><span class="section-note" id="achievementCount">0 / 6 解锁</span></div><div class="achievement-grid" id="achievementGrid"></div></section><section class="panel-card"><div class="section-heading"><div><span class="eyebrow">LIFE STATISTICS</span><h2>成长统计</h2></div></div><div class="statistics-grid"><article><span>累计训练</span><strong id="statWorkouts">0</strong></article><article><span>累计记账</span><strong id="statTransactions">0</strong></article><article><span>完成任务</span><strong id="statTasks">0</strong></article><article><span>习惯打卡</span><strong id="statHabits">0</strong></article></div></section></div>
+<footer class="app-footer"><span>人生进化 · V2.0</span><span>每一次行动，都在升级。</span></footer></main></div>
+<dialog id="backupDialog" class="backup-dialog"><div class="dialog-head"><div><span class="eyebrow">DATA CENTER</span><h2>数据管理</h2></div><button class="icon-button" id="closeBackup" aria-label="关闭">×</button></div><p class="dialog-copy">数据会自动保存并同步到账号云端。建议定期额外导出 JSON 文件留存。</p><button class="primary-button full-button" id="exportBtn">导出完整数据备份</button><label class="import-label">从备份恢复<input id="importInput" type="file" accept="application/json,.json"></label><p class="privacy-note">恢复会覆盖当前账号数据。GitHub 自动备份保存加密副本；导出文件请妥善保管。</p><button class="text-button danger-text" id="resetBtn">清空本账号数据</button></dialog><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./auth.js"></script><script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></body></html>
