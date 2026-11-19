@@ -254,6 +254,8 @@
       if (error.status === 401) {
         localStorage.removeItem(SESSION_KEY);
         showMessage('登录状态已过期，请重新登录。');
+      } else if (error.fatalDataProtection) {
+        showMessage(error.message);
       } else {
         showMessage('暂时无法验证登录或读取数据。请检查网络后重试；本地数据没有被主动清除。');
       }
