@@ -39,11 +39,15 @@
     if (!response.ok) throw new Error(body.error || '请求失败，请稍后重试');
     return body;
   }
-  function loadApp() {
+  function loadApp(user) {
     screen.hidden = true;
     shell.hidden = false;
     const saveState = document.getElementById('saveState');
     if (saveState) saveState.textContent = '● 云端已同步';
+    const accountEmail = document.getElementById('accountEmail');
+    const accountStatus = document.getElementById('accountStatus');
+    if (accountEmail) accountEmail.textContent = user && user.email ? user.email : '暂时无法读取邮箱';
+    if (accountStatus) accountStatus.textContent = user && user.email ? '● 已登录' : '● 登录状态有效';
     const logout = document.getElementById('logoutBtn');
     if (logout && !logout.dataset.bound) {
       logout.dataset.bound = '1';
@@ -82,7 +86,7 @@
     localStorage.setItem(SESSION_KEY, token);
     try {
       await syncOnLogin(userId);
-      loadApp();
+      loadApp({ id: userId, email: result.user.email });
     } catch (error) {
       localStorage.removeItem(SESSION_KEY);
       throw error;
@@ -119,7 +123,7 @@
     try {
       const me = await api('/api/auth/me', { method: 'GET' });
       await syncOnLogin(me.user.id);
-      loadApp();
+      loadApp(me.user);
     } catch {
       localStorage.removeItem(SESSION_KEY);
       showMessage('登录状态已过期，请重新登录。');
