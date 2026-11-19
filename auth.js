@@ -73,27 +73,54 @@
       }
       return { raw, data };
     } catch (error) {
-      saveRecovery('本地数据无法解析，登录时保留原始内容', localStorage.getItem(OWNER_KEY), null, raw);
-      throw new Error('检测到无法读取的本地数据，已先保存恢复副本。为避免覆盖数据，暂不自动登录；请先导出或恢复备份。');
+      const blocked = new Error('检测到无法读取的本地数据，已先保存恢复副本。为避免覆盖数据，暂不自动进入系统；请先恢复备份。');
+      blocked.fatalDataProtection = true;
+      try {
+        saveRecovery('本地数据无法解析，登录时保留原始内容', localStorage.getItem(OWNER_KEY), null, raw);
+      } catch (backupError) {
+        blocked.message = '本地数据无法读取，而且设备空间不足以创建恢复副本。请勿清理浏览器数据；先释放设备空间后重试。';
+      }
+      throw blocked;
     }
   }
   async function syncOnLogin(userId) {
     const localSnapshot = readLocal();
-    const local = localSnapshot.data;
+    let local = localSnapshot.data;
     const previousOwner = localStorage.getItem(OWNER_KEY);
-    const localUpdatedAt = Number(localStorage.getItem(LOCAL_UPDATED_KEY) || 0);
-    const remote = await api('/api/sync', { method: 'GET' });
+    let localUpdatedAt = Number(localStorage.getItem(LOCAL_UPDATED_KEY) || 0);
+    const switchingAccount = Boolean(previousOwner && previousOwner !== userId);
+    const legacyUnassigned = !previousOwner && localSnapshot.raw !== null;
 
-    if (previousOwner && previousOwner !== userId && localSnapshot.raw !== null) {
-      saveRecovery('切换账号前自动保存上一个账号的本地数据', previousOwner, local);
+    if (switchingAccount) {
+      if (localSnapshot.raw !== null) {
+        try {
+          saveRecovery('切换账号前自动保存上一个账号的本地数据', previousOwner, local);
+        } catch (error) {
+          const blocked = new Error('无法为上一个账号的数据创建安全副本，已阻止切换账号，避免数据丢失。请先导出数据或释放设备空间。');
+          blocked.fatalDataProtection = true;
+          throw blocked;
+        }
+      }
       localStorage.removeItem(DATA_KEY);
       localStorage.removeItem(LOCAL_UPDATED_KEY);
-    } else if (!previousOwner && localSnapshot.raw !== null && remote.data) {
-      saveRecovery('旧版本本地数据与云端数据并存，登录时自动保留本地副本', 'legacy', local);
+      localStorage.setItem(OWNER_KEY, userId);
+      local = null;
+      localUpdatedAt = 0;
     }
 
-    const sameOwner = !previousOwner || previousOwner === userId;
-    const hasLocal = sameOwner && local !== null;
+    let remote;
+    try {
+      remote = await api('/api/sync', { method: 'GET' });
+    } catch (error) {
+      if (legacyUnassigned) {
+        const blocked = new Error('发现旧版本本地数据，但暂时无法连接云端确认归属。为防止账号间数据混用，已暂停进入；请连接网络后重试。');
+        blocked.fatalDataProtection = true;
+        throw blocked;
+      }
+      throw error;
+    }
+
+    const hasLocal = local !== null && !switchingAccount;
     const hasRemote = remote.data !== null && remote.data !== undefined;
 
     if (hasLocal && hasRemote) {
@@ -110,9 +137,12 @@
         localStorage.setItem(LOCAL_UPDATED_KEY, String(remote.updatedAt || Date.now()));
       }
     } else if (hasRemote) {
+      if (legacyUnassigned && local !== null) {
+        saveRecovery('旧版本本地数据与云端数据并存，登录时自动保留本地副本', 'legacy', local);
+      }
       localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
       localStorage.setItem(LOCAL_UPDATED_KEY, String(remote.updatedAt || Date.now()));
-    } else if (hasLocal) {
+    } else if (hasLocal || (legacyUnassigned && local !== null)) {
       const saved = await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
       localStorage.setItem(LOCAL_UPDATED_KEY, String(saved.updatedAt || Date.now()));
     } else {
@@ -172,6 +202,10 @@
       if (error.status === 401) {
         localStorage.removeItem(SESSION_KEY);
         throw error;
+      }
+      if (error.fatalDataProtection) {
+        showMessage(error.message);
+        return;
       }
       syncStatus = '● 云端暂不可用，本地已保留';
       showMessage('账号已验证，但云端同步暂时失败。当前本地数据不会被覆盖；进入后可稍后重试。', false);
