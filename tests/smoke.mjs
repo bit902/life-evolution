@@ -108,9 +108,11 @@ try{
  assert.equal(await page.locator('#journalInput').inputValue(),'自动化测试日记');
  assert.equal(await page.locator('#quickList .record-item').count(),1);
  assert.equal(await page.locator('.task-item').count(),2);
+ await page.locator('[data-nav="fitness"]').first().click();
  assert.equal(await page.locator('#workoutTotal').innerText(),'1 次');
+ await page.locator('[data-nav="finance"]').first().click();
  assert.equal(await page.locator('#transactionTotal').innerText(),'2 笔');
- await page.locator('#backupBtn').click();
+ await page.locator('[data-nav="data"]').first().click();
  await page.locator('#importInput').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":1,"xp":"bad","tasks":[],"habits":[]}')});
  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('导入失败'));
  const width=await page.evaluate(()=>({body:document.body.scrollWidth,viewport:window.innerWidth}));
