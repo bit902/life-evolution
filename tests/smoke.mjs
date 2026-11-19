@@ -72,6 +72,9 @@ try{
  await page.locator('#profileLongTermGoals').fill('五维全面成长');
  await page.locator('#profileForm button[type=submit]').click();
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('life-evolution-v1')).profile?.preferredName==='测试档案昵称');
+ await page.locator('[data-nav="home"]').first().click();
+ assert.equal(await page.locator('#profileDisplayName').innerText(),'测试档案昵称','profile nickname should connect to the home identity');
+ await page.locator('[data-nav="profile"]').first().click();
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#levelValue').waitFor();
  await page.locator('[data-nav="profile"]').first().click();
