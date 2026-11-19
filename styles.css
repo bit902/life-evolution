@@ -208,3 +208,6 @@
 .weekly-review-detail p,.weekly-review-next p{margin:5px 0 0;font-size:10px;line-height:1.7;color:#c0cad9;overflow-wrap:anywhere}
 .weekly-review-next{border:1px solid rgba(202,168,105,.28)}
 @media(max-width:380px){.weekly-review-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Personal profile module */
+.profile-form{display:grid;gap:14px}.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.profile-grid label{display:grid;gap:6px;min-width:0;color:var(--muted);font-size:11px}.profile-grid input,.profile-grid textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px;background:#0d121d;color:var(--text);font:inherit;font-size:12px;resize:vertical}.profile-grid input:focus,.profile-grid textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}.profile-wide{grid-column:1/-1}.profile-actions{display:grid;gap:8px}.profile-history-item{align-items:center;gap:12px}.profile-history-item .record-copy{flex:1;min-width:0}.profile-history-item .record-copy p{margin:5px 0 0;color:var(--muted);font-size:10px}.profile-history-item .outline-button{flex-shrink:0}@media(max-width:520px){.profile-grid{grid-template-columns:1fr}.profile-wide{grid-column:auto}.profile-history-item{align-items:flex-start;flex-wrap:wrap}.profile-history-item .outline-button{margin-left:auto}}
