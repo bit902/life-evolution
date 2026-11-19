@@ -37,7 +37,7 @@
   function setMode(next) {
     mode = next;
     title.textContent = mode === 'login' ? '欢迎回来' : '创建你的账号';
-    submit.textContent = mode === 'login' ? '登录人生进化' : '注册并开始进化';
+    submit.textContent = mode === 'login' ? '登录筑' : '注册并开始使用筑';
     switcher.textContent = mode === 'login' ? '还没有账号？立即注册' : '已经有账号？返回登录';
     passwordInput.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     showMessage(mode === 'register' ? '一个邮箱只能注册一个账号。密码至少 10 位。' : '使用注册时的邮箱和密码登录。', false);
