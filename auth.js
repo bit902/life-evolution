@@ -70,12 +70,10 @@
     const dailyPrefix = recoveryKey(owner, 'daily-');
     const todayKey = dailyPrefix + day;
     if (!localStorage.getItem(todayKey)) {
-      saveRecovery('每日自动恢复副本', owner, data);
-      const saved = JSON.parse(localStorage.getItem(recoveryKey(owner, String(Date.now()))) || 'null');
-      if (saved) {
-        localStorage.setItem(todayKey, JSON.stringify(saved));
-        localStorage.removeItem(recoveryKey(owner, String(Date.now())));
-      }
+      const temporaryKey = saveRecovery('每日自动恢复副本', owner, data);
+      const saved = localStorage.getItem(temporaryKey);
+      localStorage.setItem(todayKey, saved);
+      localStorage.removeItem(temporaryKey);
     }
     const keys = [];
     for (let i = 0; i < localStorage.length; i++) {
