@@ -205,3 +205,5 @@
 .growth-next-step{display:grid;gap:6px;margin-top:13px;padding:13px;border-radius:10px;background:#211f2a;border:1px solid #786344}
 .growth-next-step strong{font-size:12px;line-height:1.6;color:#f0d49b}
 .growth-next-step p{margin:0;font-size:10px;line-height:1.6;color:#b9c1d0}
+
+.growth-next-step+.outline-button{margin-top:9px}
