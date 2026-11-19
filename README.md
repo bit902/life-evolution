@@ -39,5 +39,5 @@ iPhone 优先的 RPG 风格个人成长 PWA。第二阶段代码已加入邮箱 
 
 ## 测试
 
-- GitHub Actions 会检查 app.js、auth.js、worker.js 语法，并运行 Playwright 浏览器测试。
+- GitHub Actions 会检查 app.js、auth.js、worker.js 语法，运行加密备份写入与 SHA 核验测试，并运行 Playwright 浏览器测试。
 - 浏览器测试使用模拟 API；Cloudflare D1 注册、登录、跨设备同步和定时备份仍需部署后实测。
