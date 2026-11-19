@@ -71,7 +71,8 @@ try{
  assert.equal(await page.locator('#growthSocial').innerText(),'1 次');
  assert.equal(await page.locator('#growthNetWorth').innerText(),'¥10000.00');
  assert.equal(await page.locator('#growthEngine .growth-engine-row').count(),5);
- assert.equal(await page.locator('#growthEngine .growth-engine-row').first().locator('.growth-engine-head b').innerText(),'待积累');
+ assert.equal(await page.locator('#growthEngine .growth-engine-row').first().locator('.growth-engine-head b').innerText(),'24/100');
+ assert.equal(await page.locator('#growthEngine .growth-engine-row').nth(1).locator('.growth-engine-head b').innerText(),'待积累');
  assert.ok((await page.locator('#growthNextTitle').innerText()).length>0);
  const growthState=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1')));
  assert.equal(growthState.growth.body.length,1);
