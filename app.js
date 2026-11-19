@@ -140,5 +140,6 @@ $('dailyQuoteText').textContent=quotes[quoteIndex];
 setDefaultDates();
 if(state.legacyArchive){console.info('旧版数据已保留在筑数据导出文件的 legacyArchive 字段中。');}
 render();
+if(state.legacyArchive) save();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 })();
