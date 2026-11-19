@@ -63,6 +63,28 @@
     localStorage.setItem(key, JSON.stringify(snapshot));
     return key;
   }
+  function saveDailyRecovery(data) {
+    const owner = localStorage.getItem(OWNER_KEY);
+    if (!owner || !data) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const dailyPrefix = recoveryKey(owner, 'daily-');
+    const todayKey = dailyPrefix + day;
+    if (!localStorage.getItem(todayKey)) {
+      saveRecovery('每日自动恢复副本', owner, data);
+      const saved = JSON.parse(localStorage.getItem(recoveryKey(owner, String(Date.now()))) || 'null');
+      if (saved) {
+        localStorage.setItem(todayKey, JSON.stringify(saved));
+        localStorage.removeItem(recoveryKey(owner, String(Date.now())));
+      }
+    }
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(dailyPrefix)) keys.push(key);
+    }
+    keys.sort();
+    while (keys.length > 7) localStorage.removeItem(keys.shift());
+  }
   function readLocal() {
     const raw = localStorage.getItem(DATA_KEY);
     if (raw === null) return { raw: null, data: null };
@@ -288,6 +310,11 @@
     schedule(data) {
       if (!session()) return;
       pendingData = JSON.parse(JSON.stringify(data));
+      try {
+        saveDailyRecovery(pendingData);
+      } catch (error) {
+        console.warn('每日自动恢复副本创建失败，云端同步仍会继续', error);
+      }
       localStorage.setItem(LOCAL_UPDATED_KEY, String(Date.now()));
       setSaveState('● 正在同步');
       clearTimeout(syncTimer);
