@@ -33,7 +33,7 @@ try{
  await page.locator('#workoutNotes').fill('七动作完成');
  await page.locator('#workoutForm button[type=submit]').click();
  assert.equal(await page.locator('#xpText').innerText(),'25 / 100');
- assert.equal(await page.locator('.record-item').filter({hasText:'七动作完成'}).count(),1);
+ assert.equal(await page.locator('#workoutHistory .workout-record').count(),1);
  const storedAfterWorkout=JSON.parse(await page.evaluate(()=>localStorage.getItem('life-evolution-v1')));
  assert.equal(storedAfterWorkout.fitness.workouts.length,1);
  // Finance module, expense/income and budget
@@ -94,6 +94,25 @@ try{
  await page.locator('#goalDeadline').fill(goalDate);
  await page.locator('#goalForm button[type=submit]').click();
  assert.equal(await page.locator('#goalList .goal-card').count(),1);
+ assert.equal(await page.locator('#goalTargetActions').inputValue(),'5');
+ await page.locator('[data-nav="quests"]').first().click();
+ await page.locator('#taskInput').fill('完成一次学习行动');
+ await page.locator('#taskGoal').selectOption({label:'完成季度学习计划'});
+ await page.locator('#taskForm button[type=submit]').click();
+ assert.equal(await page.locator('#taskCategory').inputValue(),'mind');
+ await page.locator('.task-item .task-check').click();
+ await page.locator('[data-nav="goals"]').first().click();
+ assert.match(await page.locator('#goalList .goal-progress-label').innerText(),/20%/);
+ await page.locator('[data-nav="quests"]').first().click();
+ await page.locator('.task-item .task-check').click();
+ await page.locator('[data-nav="goals"]').first().click();
+ assert.match(await page.locator('#goalList .goal-progress-label').innerText(),/0%/);
+ await page.locator('[data-nav="quests"]').first().click();
+ await page.locator('.task-item .task-check').click();
+ await page.locator('.task-item .delete-button').click();
+ await page.locator('[data-nav="goals"]').first().click();
+ assert.match(await page.locator('#goalList .goal-progress-label').innerText(),/0%/);
+
  assert.match(await page.locator('#goalCount').innerText(),/1 个进行中/);
  await page.locator('#goalList [data-goal-action="add"]').click();
  assert.match(await page.locator('#goalList .goal-progress-label').innerText(),/10%/);
