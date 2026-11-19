@@ -8,7 +8,7 @@ const calls = [];
 const savedSha = 'verified-backup-blob-sha';
 globalThis.fetch = async (url, options = {}) => {
   calls.push({ url: String(url), method: options.method || 'GET', body: options.body || null });
-  if (!options.method) return new Response(JSON.stringify({ message: 'not found' }), { status: 404 });
+  if (!options.method) return calls.length === 1 ? new Response(JSON.stringify({ message: 'not found' }), { status: 404 }) : new Response(JSON.stringify({ sha: savedSha }), { status: 200 });
   if (options.method === 'PUT') {
     return new Response(JSON.stringify({ content: { sha: savedSha }, commit: { sha: 'backup-commit-sha' } }), { status: 201 });
   }
