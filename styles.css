@@ -148,3 +148,20 @@
 .recovery-restore{justify-self:start;padding:8px 12px;font-size:10px}
 .recovery-restore:disabled{opacity:.45;cursor:not-allowed}
 .recovery-section-title{margin:15px 0 8px;color:#e7c98d;font-size:11px;font-weight:800;letter-spacing:.04em}
+
+
+/* Daily command center */
+.daily-command{margin-top:18px;border-color:#786344;background:linear-gradient(145deg,#211f2a,#151b28)}
+.focus-form{display:flex;gap:8px;margin:12px 0 9px}
+.focus-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#101622;color:var(--text);padding:12px;font:inherit;font-size:12px}
+.focus-form input:focus{outline:none;border-color:var(--gold)}
+.focus-current{padding:10px 12px;border-radius:10px;background:#e9bd7210;color:#e7d2a7;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.focus-done{margin-top:9px;width:100%}
+.focus-done:disabled{opacity:.7;color:#8bd5ae;border-color:#527b68}
+.today-progress{margin-top:15px}
+.today-progress-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.today-progress-head strong{font-size:10px;color:#cbd3e2}
+.today-progress-head span{font-size:9px;color:var(--muted);text-align:right}
+.today-progress-track{height:7px;border-radius:8px;background:#080c14;overflow:hidden}
+.today-progress-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,#8bd5ae,#e9bd72);transition:width .2s}
+@media(max-width:420px){.focus-form{align-items:stretch}.focus-form button{padding-left:11px;padding-right:11px}.today-progress-head{align-items:flex-start;flex-direction:column;gap:4px}}
