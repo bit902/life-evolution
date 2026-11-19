@@ -149,6 +149,13 @@ try{
  assert.equal(await page.locator('#xpText').innerText(),'45 / 100');
  await page.locator('.task-item').filter({hasText:'自动化测试任务'}).locator('.task-check').click();
  assert.equal(await page.locator('#xpText').innerText(),'25 / 100');
+ await page.locator('#habitInput').fill('每天阅读');
+ await page.locator('#habitForm button[type=submit]').click();
+ assert.equal(await page.locator('.habit-item').filter({hasText:'每天阅读'}).count(),1,'new habits should be added');
+ await page.locator('#habitInput').fill('每天阅读');
+ await page.locator('#habitForm button[type=submit]').click();
+ assert.equal(await page.locator('.habit-item').filter({hasText:'每天阅读'}).count(),1,'duplicate habit names should be rejected');
+ await page.locator('.habit-item').filter({hasText:'每天阅读'}).locator('.delete-button').click();
  await page.locator('.habit-item').first().locator('.habit-check').click();
  assert.equal(await page.locator('#xpText').innerText(),'35 / 100');
  await page.locator('.habit-item').first().locator('.habit-check').click();
@@ -219,6 +226,8 @@ try{
  await page.locator('[data-nav="finance"]').first().click();
  assert.equal(await page.locator('#transactionTotal').innerText(),'2 笔');
  await page.locator('[data-nav="data"]').first().click();
+ assert.ok(await page.locator('#recoveryCenter .recovery-item').count()>=1,'daily recovery snapshots should be visible');
+ assert.ok(await page.locator('#recoveryCenter .recovery-restore').first().isEnabled(),'valid recovery snapshots should be restorable');
  await page.locator('#importInput').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":1,"xp":"bad","tasks":[],"habits":[]}')});
  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('导入失败'));
  const width=await page.evaluate(()=>({body:document.body.scrollWidth,viewport:window.innerWidth}));
