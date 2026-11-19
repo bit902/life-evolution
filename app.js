@@ -50,7 +50,7 @@ function renderJournal(){
  const mood=state.mood[today()]||'';document.querySelectorAll('#moodButtons button').forEach(b=>b.classList.toggle('selected',b.dataset.mood===mood));
  $('journalHint').textContent='已保存 · '+today()+' · '+current.length+' / 1200 字';
  const list=$('journalHistory');list.innerHTML='';
- const dates=Object.keys(state.journal).filter(d=>state.journal[d]||state.mood[d]).sort().reverse().slice(0,30);
+ const dates=[...new Set([...Object.keys(state.journal),...Object.keys(state.mood)])].filter(d=>state.journal[d]||state.mood[d]).sort().reverse().slice(0,30);
  if(!dates.length){list.innerHTML='<div class="empty-state">还没有历史日记。</div>'}
  dates.forEach(d=>{
   const row=document.createElement('details');row.className='journal-record';
@@ -275,7 +275,7 @@ $('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('ta
 $('habitForm').addEventListener('submit',e=>{e.preventDefault();const name=$('habitInput').value.trim();if(!name)return;if(state.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){toast('这个习惯已经存在');return}state.habits.push({id:uid(),name,checks:[]});$('habitInput').value='';persist();renderAll();toast('习惯已添加')});
 $('moodButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-mood]');if(!b)return;state.mood[today()]=b.dataset.mood;persist();renderJournal();renderOverview()});
 $('journalInput').addEventListener('input',()=>{const value=$('journalInput').value;state.journal[today()]=value;persist();$('journalHint').textContent='已自动保存 · '+today()+' · '+value.length+' / 1200 字'});
-$('saveJournalBtn').addEventListener('click',()=>{state.journal[today()]=$('journalInput').value.trim();persist();renderJournal();renderOverview();toast('已保存 · '+today())});
+$('saveJournalBtn').addEventListener('click',()=>{const value=$('journalInput').value.trim();if(value)state.journal[today()]=value;else delete state.journal[today()];persist();renderJournal();renderOverview();toast('已保存 · '+today())});
 $('quickForm').addEventListener('submit',e=>{e.preventDefault();const text=$('quickInput').value.trim();if(!text)return;state.quickNotes.unshift({id:uid(),date:today(),text,createdAt:new Date().toISOString()});$('quickInput').value='';persist();renderJournal();toast('快速记录已保存')});
 document.querySelectorAll('[data-phase]').forEach(b=>b.addEventListener('click',()=>{phase=Number(b.dataset.phase);renderProgram();renderExerciseInputs(true)}));
 document.querySelectorAll('[data-workout]').forEach(b=>b.addEventListener('click',()=>{workoutDay=b.dataset.workout;$('workoutType').value=workoutDay;renderProgram();renderExerciseInputs()}));
