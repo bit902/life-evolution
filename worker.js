@@ -116,12 +116,15 @@ async function runEncryptedBackup(env) {
   }
   if (new TextEncoder().encode(env.BACKUP_KEY).length < 32) throw new Error("BACKUP_KEY must contain at least 32 bytes.");
   const result = await env.DB.prepare("SELECT users.id, users.email, users.password_salt, users.password_hash, user_data.data_json, user_data.updated_at FROM users LEFT JOIN user_data ON user_data.user_id = users.id ORDER BY users.id").all();
+  const encoder = new TextEncoder();
   const archive = JSON.stringify({ version: 1, createdAt: new Date().toISOString(), accounts: result.results || [] });
-  if (archive.length > 1024 * 1024) throw new Error("Backup archive exceeds the 1 MB free-tier safety limit.");
-  const rawKey = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.BACKUP_KEY));
+  const archiveBytes = encoder.encode(archive);
+  // Keep the encrypted, base64-encoded GitHub Contents API payload below its practical 1 MB limit.
+  if (archiveBytes.byteLength > 700 * 1024) throw new Error("Backup archive exceeds the 700 KB safe limit for encrypted GitHub storage.");
+  const rawKey = await crypto.subtle.digest("SHA-256", encoder.encode(env.BACKUP_KEY));
   const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
   const iv = randomBytes(12);
-  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(archive));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, archiveBytes);
   const encryptedFile = JSON.stringify({ version: 1, algorithm: "AES-256-GCM", iv: toBase64(iv), ciphertext: toBase64(new Uint8Array(cipher)) });
   const apiUrl = "https://api.github.com/repos/bit902/life-evolution/contents/backups/life-evolution.enc.json";
   const headers = { Authorization: "Bearer " + env.GITHUB_TOKEN, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "life-evolution-backup" };
@@ -139,8 +142,19 @@ export default {
     ctx.waitUntil((async () => {
       await env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(Date.now()).run();
       await env.DB.prepare("DELETE FROM auth_attempts WHERE window_started_at < ?").bind(Date.now() - 24 * 60 * 60 * 1000).run();
-      await runEncryptedBackup(env);
-    })().catch(error => console.error("Scheduled maintenance/backup failed", error)));
+      let lastError;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await runEncryptedBackup(env);
+          return;
+        } catch (error) {
+          lastError = error;
+          console.error("Encrypted backup attempt failed", { attempt, message: String(error?.message || error) });
+          if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 5000));
+        }
+      }
+      throw lastError;
+    })().catch(error => console.error("Scheduled maintenance/backup failed after automatic retries", error)));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
