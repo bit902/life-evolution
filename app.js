@@ -1,118 +1,62 @@
 (() => {
-  'use strict';
-  const KEY = 'life-evolution-v1';
-  const $ = (id) => document.getElementById(id);
-  const today = () => new Date().toLocaleDateString('sv-SE');
-  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-  const initial = () => ({
-    version: 1, xp: 0, tasks: [], habits: [
-      {id:uid(),name:'喝足够的水',checks:[]},
-      {id:uid(),name:'阅读或学习 20 分钟',checks:[]},
-      {id:uid(),name:'完成一次运动',checks:[]}
-    ], journal: {}, mood: {}, stats: {body:1,mind:1,discipline:1,social:1,wealth:1}, unlocked: []
-  });
-  let state = load();
-  function load() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (!raw) return initial();
-      const parsed = JSON.parse(raw);
-      if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.habits) || !Number.isFinite(parsed.xp) || parsed.xp < 0) return initial();
-      const base = initial();
-      const categories = ['body','mind','discipline','social','wealth'];
-      const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-      const tasks = parsed.tasks.filter(t => t && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.done === 'boolean' && categories.includes(t.category) && typeof t.createdAt === 'string');
-      const habits = parsed.habits.filter(h => h && typeof h.id === 'string' && typeof h.name === 'string' && Array.isArray(h.checks) && h.checks.every(d => typeof d === 'string'));
-      const stats = {...base.stats};
-      if (isRecord(parsed.stats)) categories.forEach(key => { if (Number.isFinite(parsed.stats[key])) stats[key] = Math.min(99, Math.max(1, parsed.stats[key])); });
-      return {...base, ...parsed, xp: Math.floor(parsed.xp), tasks, habits, journal: isRecord(parsed.journal) ? parsed.journal : {}, mood: isRecord(parsed.mood) ? parsed.mood : {}, stats, unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked.filter(id => typeof id === 'string') : []};
-    } catch (e) { console.warn('读取本地数据失败',e); return initial(); }
-  }
-  function persist() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); $('saveState').textContent='● 本地已保存'; if (window.LifeSync) window.LifeSync.schedule(state); }
-    catch(e) { $('saveState').textContent='● 保存失败'; toast('保存失败：设备存储空间可能不足'); console.error(e); }
-  }
-  function toast(message) {
-    const el=$('toast'); el.textContent=message; el.classList.add('show');
-    clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),2200);
-  }
-  function levelInfo(xp) {
-    let level=1, remaining=Math.max(0,xp), need=100;
-    while (remaining>=need && level<999) { remaining-=need; level++; need=100+(level-1)*25; }
-    return {level,inside:remaining,need};
-  }
-  function awardXP(amount, category) {
-    const before=levelInfo(state.xp).level;
-    state.xp=Math.max(0,state.xp+amount);
-    if (category && state.stats[category] !== undefined) state.stats[category]=Math.min(99,(state.stats[category]||1)+1);
-    const after=levelInfo(state.xp).level;
-    if(after>before) toast('升级成功！你现在是 LV.'+after);
-  }
-  function renderHero() {
-    const {level,inside,need}=levelInfo(state.xp);
-    $('levelValue').textContent=level; $('xpText').textContent=inside+' / '+need;
-    $('xpFill').style.width=(inside/need*100)+'%';
-    $('nextLevelText').textContent='再获得 '+(need-inside)+' XP 即可升级';
-    const ranks=['见习者','探索者','行动者','进阶者','精英冒险者','传奇进化者'];
-    $('rankLabel').textContent=(ranks[Math.min(ranks.length-1,Math.floor((level-1)/5))])+' · LV.'+level;
-    $('todayLabel').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'});
-    Object.entries(state.stats).forEach(([key,value])=>{
-      const node=$('stat-'+key); if(node){node.textContent=value;node.parentElement.querySelector('i').style.width=Math.min(100,value*5)+'%';}
-    });
-  }
-  function renderTasks() {
-    const list=$('taskList'); list.innerHTML='';
-    const todaysTasks=state.tasks.filter(t=>t.createdAt===today());
-    const done=todaysTasks.filter(t=>t.done).length;
-    $('taskCount').textContent=done+' / '+todaysTasks.length+' 完成';
-    if(!todaysTasks.length){list.innerHTML='<div class="empty-state">今天还没有任务。添加一项行动，开始积累经验。</div>';return;}
-    todaysTasks.forEach(task=>{
-      const item=document.createElement('div'); item.className='task-item'+(task.done?' done':'');
-      const check=document.createElement('button');check.className='task-check';check.type='button';check.textContent=task.done?'✓':'';check.setAttribute('aria-label',task.done?'标记未完成':'完成任务');
-      check.addEventListener('click',()=>{task.done=!task.done;if(task.done){awardXP(20,task.category);toast('任务完成 +20 XP');}else{state.xp=Math.max(0,state.xp-20);if(state.stats[task.category]<99)state.stats[task.category]=Math.max(1,state.stats[task.category]-1);toast('已撤销任务，经验已扣回');}persist();render();});
-      const copy=document.createElement('div');copy.className='task-copy';const title=document.createElement('strong');title.textContent=task.title;const meta=document.createElement('div');meta.className='task-meta';meta.textContent=({body:'体能',mind:'智力',discipline:'纪律',social:'社交',wealth:'财富'})[task.category]+' · 今日任务';copy.append(title,meta);
-      const reward=document.createElement('span');reward.className='xp-reward';reward.textContent='+20 XP';
-      const del=document.createElement('button');del.className='delete-button';del.type='button';del.textContent='×';del.setAttribute('aria-label','删除任务');del.addEventListener('click',()=>{if(task.done){state.xp=Math.max(0,state.xp-20);state.stats[task.category]=Math.max(1,state.stats[task.category]-1);}state.tasks=state.tasks.filter(t=>t.id!==task.id);persist();render();});
-      item.append(check,copy,reward,del);list.append(item);
-    });
-  }
-  function renderHabits() {
-    const list=$('habitList');list.innerHTML='';
-    if(!state.habits.length){list.innerHTML='<div class="empty-state">还没有习惯，添加一个小目标吧。</div>';return;}
-    state.habits.forEach(habit=>{
-      const done=habit.checks.includes(today());const item=document.createElement('div');item.className='habit-item'+(done?' done':'');
-      const check=document.createElement('button');check.className='habit-check';check.type='button';check.textContent=done?'✓':'';check.setAttribute('aria-label',done?'取消今日打卡':'完成今日打卡');
-      check.addEventListener('click',()=>{if(done){habit.checks=habit.checks.filter(d=>d!==today());state.xp=Math.max(0,state.xp-10);if(state.stats.discipline<99)state.stats.discipline=Math.max(1,state.stats.discipline-1);toast('已取消打卡');}else{habit.checks.push(today());awardXP(10,'discipline');toast('习惯打卡 +10 XP');}persist();render();});
-      const copy=document.createElement('div');copy.className='habit-copy';const title=document.createElement('strong');title.textContent=habit.name;const meta=document.createElement('div');meta.className='task-meta';meta.textContent='累计打卡 '+habit.checks.length+' 天';copy.append(title,meta);
-      const del=document.createElement('button');del.className='delete-button';del.type='button';del.textContent='×';del.setAttribute('aria-label','删除习惯');del.addEventListener('click',()=>{state.habits=state.habits.filter(h=>h.id!==habit.id);persist();render();});
-      item.append(check,copy,del);list.append(item);
-    });
-  }
-  const achievements=[
-    {id:'first-task',icon:'⚔️',name:'初次出征',desc:'完成第一个任务',ok:()=>state.tasks.some(t=>t.done)},
-    {id:'five-tasks',icon:'🏅',name:'行动派',desc:'累计完成 5 个任务',ok:()=>state.tasks.filter(t=>t.done).length>=5},
-    {id:'habit-three',icon:'🌱',name:'习惯萌芽',desc:'累计完成 3 次习惯打卡',ok:()=>state.habits.reduce((n,h)=>n+h.checks.length,0)>=3},
-    {id:'level-five',icon:'👑',name:'实力进阶',desc:'角色达到 5 级',ok:()=>levelInfo(state.xp).level>=5}
-  ];
-  function renderAchievements(){
-    const grid=$('achievementGrid');grid.innerHTML='';let count=0;
-    achievements.forEach(a=>{if(a.ok()&&!state.unlocked.includes(a.id)){state.unlocked.push(a.id);persist();}const unlocked=state.unlocked.includes(a.id);if(unlocked)count++;const card=document.createElement('div');card.className='achievement-card'+(unlocked?' unlocked':'');const icon=document.createElement('div');icon.className='achievement-icon';icon.textContent=unlocked?a.icon:'🔒';const text=document.createElement('div');const name=document.createElement('strong');name.textContent=a.name;const desc=document.createElement('small');desc.textContent=unlocked?'已解锁 · '+a.desc:a.desc;text.append(name,desc);card.append(icon,text);grid.append(card);});
-    $('achievementCount').textContent=count+' / '+achievements.length+' 解锁';
-  }
-  function renderJournal(){
-    $('journalInput').value=state.journal[today()]||'';
-    const mood=state.mood[today()]||'';document.querySelectorAll('#moodButtons button').forEach(b=>b.classList.toggle('selected',b.dataset.mood===mood));
-    $('journalHint').textContent='点击保存后，记录会保存在这台设备';
-  }
-  function render(){renderHero();renderTasks();renderHabits();renderAchievements();renderJournal();}
-  $('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('taskInput').value.trim();if(!title)return;state.tasks.unshift({id:uid(),title,category:$('taskCategory').value,done:false,createdAt:today()});$('taskInput').value='';persist();render();toast('任务已添加');});
-  $('habitForm').addEventListener('submit',e=>{e.preventDefault();const name=$('habitInput').value.trim();if(!name)return;if(state.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){toast('这个习惯已经存在');return;}state.habits.push({id:uid(),name,checks:[]});$('habitInput').value='';persist();render();toast('习惯已添加');});
-  $('moodButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-mood]');if(!b)return;state.mood[today()]=b.dataset.mood;persist();renderJournal();});
-  $('saveJournalBtn').addEventListener('click',()=>{state.journal[today()]=$('journalInput').value.trim();persist();toast('今日记录已保存');});
-  $('backupBtn').addEventListener('click',()=>$('backupDialog').showModal());
-  $('closeBackup').addEventListener('click',()=>$('backupDialog').close());
-  $('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='life-evolution-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('备份文件已导出');});
-  $('importInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(parsed.version!==1||!Array.isArray(parsed.tasks)||!Array.isArray(parsed.habits)||!Number.isFinite(parsed.xp)||parsed.xp<0||!parsed.tasks.every(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&typeof t.done==='boolean'&&typeof t.createdAt==='string'&&['body','mind','discipline','social','wealth'].includes(t.category))||!parsed.habits.every(h=>h&&typeof h.id==='string'&&typeof h.name==='string'&&Array.isArray(h.checks)&&h.checks.every(d=>typeof d==='string'))||!parsed.journal||typeof parsed.journal!=='object'||Array.isArray(parsed.journal)||!parsed.mood||typeof parsed.mood!=='object'||Array.isArray(parsed.mood)||!parsed.stats||typeof parsed.stats!=='object'||Array.isArray(parsed.stats)||(parsed.unlocked!==undefined&&!Array.isArray(parsed.unlocked))||!['body','mind','discipline','social','wealth'].every(k=>Number.isFinite(parsed.stats[k])&&parsed.stats[k]>=1&&parsed.stats[k]<=99))throw new Error('格式不匹配');if(!confirm('导入会覆盖当前设备上的人生进化数据，确定继续吗？'))return;state={...initial(),...parsed,stats:{...initial().stats,...parsed.stats}};persist();render();$('backupDialog').close();toast('数据恢复成功');}catch(err){toast('导入失败：文件格式无效');}finally{e.target.value='';}});
-  $('resetBtn').addEventListener('click',()=>{if(!confirm('确定清空这台设备上的所有人生进化数据吗？此操作不可撤销，建议先导出备份。'))return;state=initial();persist();render();$('backupDialog').close();toast('本机数据已重置');});
-  render();
+'use strict';
+const KEY='life-evolution-v1', $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('sv-SE');
+const monthNow=()=>today().slice(0,7);
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const categories=['body','mind','discipline','social','wealth'];
+const emptyState=()=>({version:1,xp:0,tasks:[],habits:[{id:uid(),name:'喝足够的水',checks:[]},{id:uid(),name:'阅读或学习 20 分钟',checks:[]},{id:uid(),name:'完成一次运动',checks:[]}],journal:{},mood:{},stats:{body:1,mind:1,discipline:1,social:1,wealth:1},unlocked:[],fitness:{workouts:[]},finance:{transactions:[],budgets:{}}});
+function validRecord(v){return v&&typeof v==='object'&&!Array.isArray(v);}
+function sanitize(raw){
+ const base=emptyState();if(!validRecord(raw)||raw.version!==1||!Array.isArray(raw.tasks)||!Array.isArray(raw.habits)||!Number.isFinite(raw.xp)||raw.xp<0)throw new Error('数据格式无效');
+ const tasks=raw.tasks.filter(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&typeof t.done==='boolean'&&categories.includes(t.category)&&typeof t.createdAt==='string');
+ const habits=raw.habits.filter(h=>h&&typeof h.id==='string'&&typeof h.name==='string'&&Array.isArray(h.checks)&&h.checks.every(d=>typeof d==='string'));
+ const stats={...base.stats};if(validRecord(raw.stats))categories.forEach(k=>{if(Number.isFinite(raw.stats[k]))stats[k]=Math.min(99,Math.max(1,Math.floor(raw.stats[k])))});
+ const fitness=validRecord(raw.fitness)?raw.fitness:base.fitness;
+ const workouts=Array.isArray(fitness.workouts)?fitness.workouts.filter(w=>w&&typeof w.id==='string'&&['A','B','自由训练'].includes(w.type)&&typeof w.date==='string'&&Number.isFinite(w.duration)&&w.duration>0&&w.duration<=300&&typeof w.notes==='string'&&typeof w.createdAt==='string'):base.fitness.workouts;
+ const finance=validRecord(raw.finance)?raw.finance:base.finance;
+ const transactions=Array.isArray(finance.transactions)?finance.transactions.filter(t=>t&&typeof t.id==='string'&&['income','expense'].includes(t.type)&&Number.isFinite(t.amount)&&t.amount>0&&t.amount<=999999999&&typeof t.category==='string'&&typeof t.date==='string'&&typeof t.note==='string'):base.finance.transactions;
+ const budgets={};if(validRecord(finance.budgets))Object.entries(finance.budgets).forEach(([m,v])=>{if(/^\d{4}-\d{2}$/.test(m)&&Number.isFinite(v)&&v>=0&&v<=999999999)budgets[m]=v;});
+ return {...base,...raw,xp:Math.floor(raw.xp),tasks,habits,stats,unlocked:Array.isArray(raw.unlocked)?raw.unlocked.filter(x=>typeof x==='string'):[],journal:validRecord(raw.journal)?raw.journal:{},mood:validRecord(raw.mood)?raw.mood:{},fitness:{workouts},finance:{transactions,budgets}};
+}
+function load(){try{const raw=localStorage.getItem(KEY);return raw?sanitize(JSON.parse(raw)):emptyState()}catch(e){console.warn('读取数据失败',e);return emptyState()}}
+let state=load(),activePage='home',phase=1,workoutDay='A';
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));$('saveState').textContent='● 已保存';if(window.LifeSync)window.LifeSync.schedule(state)}catch(e){$('saveState').textContent='● 保存失败';toast('保存失败：设备存储空间可能不足');console.error(e)}}
+function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2200)}
+function money(n){return '¥'+(Math.round((n+Number.EPSILON)*100)/100).toFixed(2)}
+function levelInfo(xp){let level=1,left=Math.max(0,xp),need=100;while(left>=need&&level<999){left-=need;level++;need=100+(level-1)*25}return {level,inside:left,need}}
+function awardXP(n,cat){const before=levelInfo(state.xp).level;state.xp=Math.max(0,state.xp+n);if(cat&&state.stats[cat]!==undefined)state.stats[cat]=Math.min(99,state.stats[cat]+1);if(levelInfo(state.xp).level>before)toast('升级成功！你现在是 LV.'+levelInfo(state.xp).level)}
+function renderHero(){const x=levelInfo(state.xp);$('levelValue').textContent=x.level;$('xpText').textContent=x.inside+' / '+x.need;$('xpFill').style.width=(x.inside/x.need*100)+'%';$('nextLevelText').textContent='再获得 '+(x.need-x.inside)+' XP 即可升级';const ranks=['见习者','探索者','行动者','进阶者','精英冒险者','传奇进化者'];$('rankLabel').textContent=ranks[Math.min(5,Math.floor((x.level-1)/5))]+' · LV.'+x.level;$('todayLabel').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'});Object.entries(state.stats).forEach(([k,v])=>{const el=$('stat-'+k);if(el){el.textContent=v;el.parentElement.querySelector('i').style.width=Math.min(100,v*5)+'%'}})}
+function renderTasks(){const list=$('taskList');list.innerHTML='';const rows=state.tasks.filter(t=>t.createdAt===today());const done=rows.filter(t=>t.done).length;$('taskCount').textContent=done+' / '+rows.length+' 完成';if(!rows.length){list.innerHTML='<div class="empty-state">今天还没有任务。添加一项行动，开始积累经验。</div>';return}rows.forEach(t=>{const item=document.createElement('div');item.className='task-item'+(t.done?' done':'');const check=document.createElement('button');check.className='task-check';check.type='button';check.textContent=t.done?'✓':'';check.setAttribute('aria-label',t.done?'标记未完成':'完成任务');check.addEventListener('click',()=>{t.done=!t.done;if(t.done){awardXP(20,t.category);toast('任务完成 +20 XP')}else{state.xp=Math.max(0,state.xp-20);state.stats[t.category]=Math.max(1,state.stats[t.category]-1);toast('已撤销任务，经验已扣回')}persist();renderAll()});const copy=document.createElement('div');copy.className='task-copy';const title=document.createElement('strong');title.textContent=t.title;const meta=document.createElement('div');meta.className='task-meta';meta.textContent=({body:'体能',mind:'智力',discipline:'纪律',social:'社交',wealth:'财富'})[t.category]+' · 今日任务';copy.append(title,meta);const del=document.createElement('button');del.className='delete-button';del.type='button';del.textContent='×';del.setAttribute('aria-label','删除任务');del.addEventListener('click',()=>{if(t.done){state.xp=Math.max(0,state.xp-20);state.stats[t.category]=Math.max(1,state.stats[t.category]-1)}state.tasks=state.tasks.filter(x=>x.id!==t.id);persist();renderAll()});item.append(check,copy,del);list.append(item)})}
+function renderHabits(){const list=$('habitList');list.innerHTML='';if(!state.habits.length){list.innerHTML='<div class="empty-state">还没有习惯，添加一个小目标吧。</div>';return}state.habits.forEach(h=>{const done=h.checks.includes(today()),item=document.createElement('div');item.className='habit-item'+(done?' done':'');const check=document.createElement('button');check.className='habit-check';check.type='button';check.textContent=done?'✓':'';check.setAttribute('aria-label',done?'取消今日打卡':'完成今日打卡');check.addEventListener('click',()=>{if(done){h.checks=h.checks.filter(d=>d!==today());state.xp=Math.max(0,state.xp-10);state.stats.discipline=Math.max(1,state.stats.discipline-1);toast('已取消打卡')}else{h.checks.push(today());awardXP(10,'discipline');toast('习惯打卡 +10 XP')}persist();renderAll()});const copy=document.createElement('div');copy.className='habit-copy';const title=document.createElement('strong');title.textContent=h.name;const meta=document.createElement('div');meta.className='task-meta';meta.textContent='累计打卡 '+h.checks.length+' 天';copy.append(title,meta);const del=document.createElement('button');del.className='delete-button';del.type='button';del.textContent='×';del.setAttribute('aria-label','删除习惯');del.addEventListener('click',()=>{state.habits=state.habits.filter(x=>x.id!==h.id);persist();renderAll()});item.append(check,copy,del);list.append(item)})}
+const achievements=[{id:'first-task',icon:'⚔️',name:'初次出征',desc:'完成第一个任务',ok:()=>state.tasks.some(t=>t.done)},{id:'five-tasks',icon:'🏅',name:'行动派',desc:'累计完成 5 个任务',ok:()=>state.tasks.filter(t=>t.done).length>=5},{id:'habit-three',icon:'🌱',name:'习惯萌芽',desc:'累计完成 3 次习惯打卡',ok:()=>state.habits.reduce((n,h)=>n+h.checks.length,0)>=3},{id:'level-five',icon:'👑',name:'实力进阶',desc:'角色达到 5 级',ok:()=>levelInfo(state.xp).level>=5},{id:'first-workout',icon:'💪',name:'初次训练',desc:'记录第一次训练',ok:()=>state.fitness.workouts.length>=1},{id:'first-ledger',icon:'💰',name:'财务起步',desc:'记录第一笔账单',ok:()=>state.finance.transactions.length>=1}];
+function renderAchievements(){const grid=$('achievementGrid');grid.innerHTML='';let count=0;achievements.forEach(a=>{if(a.ok()&&!state.unlocked.includes(a.id)){state.unlocked.push(a.id);persist()}const yes=state.unlocked.includes(a.id);if(yes)count++;const card=document.createElement('div');card.className='achievement-card'+(yes?' unlocked':'');const icon=document.createElement('div');icon.className='achievement-icon';icon.textContent=yes?a.icon:'🔒';const box=document.createElement('div');const name=document.createElement('strong');name.textContent=a.name;const desc=document.createElement('small');desc.textContent=yes?'已解锁 · '+a.desc:a.desc;box.append(name,desc);card.append(icon,box);grid.append(card)});$('achievementCount').textContent=count+' / '+achievements.length+' 解锁'}
+function renderJournal(){const current=state.journal[today()]||'';$('journalInput').value=current;const mood=state.mood[today()]||'';document.querySelectorAll('#moodButtons button').forEach(b=>b.classList.toggle('selected',b.dataset.mood===mood));$('journalHint').textContent='当前记录 '+current.length+' / 1200 字';const list=$('journalHistory');list.innerHTML='';const dates=Object.keys(state.journal).filter(d=>state.journal[d]||state.mood[d]).sort().reverse().slice(0,30);if(!dates.length){list.innerHTML='<div class="empty-state">还没有历史记录。</div>';return}dates.forEach(d=>{const row=document.createElement('article');row.className='record-item';const head=document.createElement('div');head.className='record-head';const date=document.createElement('strong');date.textContent=d;const moodEl=document.createElement('span');moodEl.textContent=state.mood[d]||'';head.append(date,moodEl);const body=document.createElement('p');body.textContent=state.journal[d]||'未填写文字记录';row.append(head,body);list.append(row)})}
+const moves=[{name:'引体向上进阶',detail:'第 1–2 周：悬垂 2×20–30 秒、肩胛引体 3×5；第 3–4 周加入负向 2×2。之后按能力逐步增加。',sets:'按阶段进阶'},{name:'俯卧撑',detail:'胸、肩、肱三头肌',reps:['3×12','3×15–20','逐步提高难度']},{name:'派克俯卧撑',detail:'肩部推力',reps:['2×6','3×8–10','逐步提高难度']},{name:'单腿臀桥',detail:'左右两侧分别完成',reps:['2×每侧10','3×每侧12','逐步提高难度']},{name:'深蹲',detail:'下肢基础力量',reps:['3×15','3×20','逐步提高难度']},{name:'臂屈伸',detail:'注意肩部舒适度与稳定性',reps:['2×6–8','3×8–10','逐步提高难度']},{name:'平板交替抬腿',detail:'核心稳定，左右交替',reps:['2×每侧10','3×每侧12','逐步提高难度']}];
+function renderProgram(){const week=phase===1?'第 1–4 周':phase===2?'第 5–8 周':'第 9–12 周';document.querySelectorAll('[data-phase]').forEach(b=>b.classList.toggle('active',Number(b.dataset.phase)===phase));document.querySelectorAll('[data-workout]').forEach(b=>b.classList.toggle('active',b.dataset.workout===workoutDay));const node=$('programList');node.innerHTML='';moves.forEach((m,i)=>{const row=document.createElement('article');row.className='program-item';const num=document.createElement('span');num.className='program-number';num.textContent=String(i+1).padStart(2,'0');const info=document.createElement('div');info.className='program-info';const name=document.createElement('strong');name.textContent=m.name;const desc=document.createElement('small');desc.textContent=m.detail;info.append(name,desc);const dose=document.createElement('b');dose.textContent=i===0?'进阶':m.reps[phase-1];row.append(num,info,dose);node.append(row)});$('trainingWeek').textContent=week+' · '+(workoutDay==='A'?'A 日':'B 日')}
+function renderFitness(){const now=new Date();const start=new Date('2026-11-17T12:00:00');const elapsed=Math.max(0,Math.floor((now-start)/604800000));const week=Math.min(12,elapsed+1);phase=Math.min(3,Math.ceil(week/4));$('workoutDate').value=$('workoutDate').value||today();$('workoutType').value=workoutDay;$('trainingWeek').textContent='第 '+week+' 周';renderProgram();$('workoutTotal').textContent=state.fitness.workouts.length+' 次';const list=$('workoutHistory');list.innerHTML='';const rows=[...state.fitness.workouts].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)).slice(0,50);if(!rows.length){list.innerHTML='<div class="empty-state">还没有训练记录，完成训练后记一笔。</div>'}rows.forEach(w=>{const row=document.createElement('article');row.className='record-item';const head=document.createElement('div');head.className='record-head';const title=document.createElement('strong');title.textContent=w.date+' · '+w.type;const meta=document.createElement('span');meta.textContent=w.duration+' 分钟';head.append(title,meta);const note=document.createElement('p');note.textContent=w.notes||'无备注';const del=document.createElement('button');del.className='record-delete';del.type='button';del.textContent='删除记录';del.addEventListener('click',()=>{if(!confirm('删除这条训练记录？已获得的经验不会自动扣回。'))return;state.fitness.workouts=state.fitness.workouts.filter(x=>x.id!==w.id);persist();renderAll()});row.append(head,note,del);list.append(row)})}
+function totals(month){const rows=state.finance.transactions.filter(t=>t.date.startsWith(month));const income=rows.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);const expense=rows.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);return {income,expense,balance:income-expense}}
+function renderFinance(){const m=monthNow(),sum=totals(m);$('monthIncome').textContent=money(sum.income);$('monthExpense').textContent=money(sum.expense);$('monthBalance').textContent=money(sum.balance);$('homeExpense').textContent=money(sum.expense);const budget=state.finance.budgets[m];$('budgetAmount').value=budget===undefined?'':String(budget);if(budget>0){const pct=sum.expense/budget*100;$('budgetFill').style.width=Math.min(100,pct)+'%';$('budgetText').textContent='已使用 '+pct.toFixed(1)+'% · '+money(sum.expense)+' / '+money(budget)+(pct>100?' · 已超预算':'')}else{$('budgetFill').style.width='0%';$('budgetText').textContent='尚未设置本月预算'}const months=new Set([m,...state.finance.transactions.map(t=>t.date.slice(0,7))]);const filter=$('txMonthFilter'),old=filter.value;filter.innerHTML='';[...months].sort().reverse().forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;filter.append(o)});filter.value=months.has(old)?old:m;const type=$('txTypeFilter').value;const rows=state.finance.transactions.filter(t=>t.date.startsWith(filter.value)&&(type==='all'||t.type===type)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));$('transactionTotal').textContent=rows.length+' 笔';const list=$('transactionList');list.innerHTML='';if(!rows.length)list.innerHTML='<div class="empty-state">这个月份还没有账单。</div>';rows.forEach(t=>{const row=document.createElement('article');row.className='record-item transaction-item';const head=document.createElement('div');head.className='record-head';const label=document.createElement('strong');label.textContent=t.category+' · '+t.date;const amount=document.createElement('b');amount.className=t.type==='income'?'income-text':'expense-text';amount.textContent=(t.type==='income'?'+':'−')+money(t.amount);head.append(label,amount);const note=document.createElement('p');note.textContent=t.note|| (t.type==='income'?'收入':'支出');const del=document.createElement('button');del.className='record-delete';del.type='button';del.textContent='删除账单';del.addEventListener('click',()=>{if(!confirm('确定删除这笔账单？'))return;state.finance.transactions=state.finance.transactions.filter(x=>x.id!==t.id);persist();renderAll()});row.append(head,note,del);list.append(row)})}
+function renderOverview(){const w=state.fitness.workouts.filter(x=>x.date===today()).length;const tasks=state.tasks.filter(x=>x.createdAt===today());$('homeWorkout').textContent=w+' 次';$('homeTasks').textContent=tasks.filter(x=>x.done).length+' / '+tasks.length;$('homeJournal').textContent=(state.journal[today()]||state.mood[today()])?'已记录':'未记录'}
+function renderStats(){ $('statWorkouts').textContent=state.fitness.workouts.length;$('statTransactions').textContent=state.finance.transactions.length;$('statTasks').textContent=state.tasks.filter(t=>t.done).length;$('statHabits').textContent=state.habits.reduce((n,h)=>n+h.checks.length,0)}
+function renderAll(){renderHero();renderTasks();renderHabits();renderJournal();renderAchievements();renderFitness();renderFinance();renderOverview();renderStats()}
+function showPage(page){if(!document.querySelector('[data-page="'+page+'"]'))return;activePage=page;document.querySelectorAll('.page-view').forEach(p=>p.classList.toggle('active',p.dataset.page===page));document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===page));window.scrollTo({top:0,behavior:'instant'})}
+document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){e.preventDefault();showPage(nav.dataset.nav)}});
+$('taskForm').addEventListener('submit',e=>{e.preventDefault();const title=$('taskInput').value.trim();if(!title)return;state.tasks.unshift({id:uid(),title,category:$('taskCategory').value,done:false,createdAt:today()});$('taskInput').value='';persist();renderAll();toast('任务已添加')});
+$('habitForm').addEventListener('submit',e=>{e.preventDefault();const name=$('habitInput').value.trim();if(!name)return;if(state.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){toast('这个习惯已经存在');return}state.habits.push({id:uid(),name,checks:[]});$('habitInput').value='';persist();renderAll();toast('习惯已添加')});
+$('moodButtons').addEventListener('click',e=>{const b=e.target.closest('button[data-mood]');if(!b)return;state.mood[today()]=b.dataset.mood;persist();renderJournal();renderOverview()});
+$('journalInput').addEventListener('input',()=>{$('journalHint').textContent='当前记录 '+$('journalInput').value.length+' / 1200 字'});
+$('saveJournalBtn').addEventListener('click',()=>{state.journal[today()]=$('journalInput').value.trim();persist();renderJournal();renderOverview();toast('今日记录已保存')});
+document.querySelectorAll('[data-phase]').forEach(b=>b.addEventListener('click',()=>{phase=Number(b.dataset.phase);renderProgram()}));
+document.querySelectorAll('[data-workout]').forEach(b=>b.addEventListener('click',()=>{workoutDay=b.dataset.workout;$('workoutType').value=workoutDay;renderProgram()}));
+$('workoutType').addEventListener('change',()=>{workoutDay=$('workoutType').value==='B'?'B':'A';renderProgram()});
+$('workoutForm').addEventListener('submit',e=>{e.preventDefault();const date=$('workoutDate').value,duration=Number($('workoutDuration').value);if(!date||!Number.isInteger(duration)||duration<1||duration>300){toast('请检查训练日期和时长');return}state.fitness.workouts.unshift({id:uid(),type:$('workoutType').value,date,duration,notes:$('workoutNotes').value.trim(),createdAt:new Date().toISOString()});awardXP(25,'body');$('workoutDuration').value='';$('workoutNotes').value='';persist();renderAll();toast('训练已保存 +25 XP')});
+$('transactionForm').addEventListener('submit',e=>{e.preventDefault();const amount=Math.round(Number($('txAmount').value)*100)/100,date=$('txDate').value;if(!Number.isFinite(amount)||amount<=0||amount>999999999||!date){toast('请填写有效金额和日期');return}const type=document.querySelector('input[name="txType"]:checked').value;state.finance.transactions.unshift({id:uid(),type,amount,category:$('txCategory').value,date,note:$('txNote').value.trim(),createdAt:new Date().toISOString()});$('txAmount').value='';$('txNote').value='';persist();renderAll();toast('账单已保存')});
+$('budgetForm').addEventListener('submit',e=>{e.preventDefault();const raw=$('budgetAmount').value;if(raw===''){delete state.finance.budgets[monthNow()]}else{const n=Number(raw);if(!Number.isFinite(n)||n<0||n>999999999){toast('请输入有效预算');return}state.finance.budgets[monthNow()]=Math.round(n*100)/100}persist();renderFinance();toast('本月预算已保存')});
+$('txMonthFilter').addEventListener('change',renderFinance);$('txTypeFilter').addEventListener('change',renderFinance);
+$('backupBtn').addEventListener('click',()=>$('backupDialog').showModal());$('closeBackup').addEventListener('click',()=>$('backupDialog').close());
+$('exportBtn').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='life-evolution-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('完整数据备份已导出')});
+$('importInput').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=sanitize(JSON.parse(await file.text()));if(!confirm('导入会覆盖当前账号全部数据，确定继续吗？'))return;state=parsed;persist();renderAll();$('backupDialog').close();toast('数据恢复成功')}catch(err){toast('导入失败：文件格式无效')}finally{e.target.value=''}});
+$('resetBtn').addEventListener('click',()=>{if(!confirm('确定清空本账号全部数据吗？此操作不可撤销，建议先导出备份。'))return;state=emptyState();persist();renderAll();$('backupDialog').close();toast('本账号数据已重置')});
+$('txDate').value=today();$('workoutDate').value=today();renderAll();
 })();
