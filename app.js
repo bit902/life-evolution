@@ -114,7 +114,27 @@ function renderGrowth(){
  const drawTrend=(id,values,suffix)=>{const root=$(id);root.innerHTML='';const max=Math.max(1,...values.map(x=>x.value));values.forEach(x=>{const col=document.createElement('div');col.className='trend-column';const value=document.createElement('span');value.textContent=x.value+suffix;const track=document.createElement('div');track.className='trend-track';const bar=document.createElement('i');bar.style.height=Math.max(3,x.value/max*100)+'%';track.append(bar);const label=document.createElement('small');label.textContent=x.month.slice(5)+'月';col.append(value,track,label);root.append(col)})};
  drawTrend('learningTrend',monthKeys.map(m=>({month:m,value:inMonth(g.learning,m).reduce((n,x)=>n+x.minutes,0)})),'分');
  drawTrend('workoutTrend',monthKeys.map(m=>({month:m,value:inMonth(state.fitness.workouts,m).length})),'次');
-  const list=$('growthHistory');list.innerHTML='';
+ 
+ const dayMs=86400000,dayStart=new Date(today()+'T12:00:00');
+ const daysAgo=n=>new Date(dayStart.getTime()-n*dayMs);
+ const inRange=(rows,from,to)=>rows.filter(x=>{const d=new Date(x.date+'T12:00:00');return d>=from&&d<to});
+ const tasksDone=state.tasks.filter(x=>x.done).map(x=>({date:x.createdAt}));
+ const habitChecks=state.habits.flatMap(h=>h.checks.map(date=>({date})));
+ const prevStart=daysAgo(60),currentStart=daysAgo(30),tomorrow=daysAgo(-1);
+ const recent30=rows=>inRange(rows,currentStart,tomorrow),previous30=rows=>inRange(rows,prevStart,currentStart);
+ const metrics=[
+  {key:'body',name:'身体',current:recent30(state.fitness.workouts).length,previous:previous30(state.fitness.workouts).length,extra:recent30(g.body).length,unit:'次训练',target:8,extraTarget:2,threshold:2,extraUnit:'次身体测量',reason:'每周安排 2 次训练，并每两周记录一次体重或腰围'},
+  {key:'mind',name:'智力',current:recent30(g.learning).reduce((n,x)=>n+x.minutes,0),previous:previous30(g.learning).reduce((n,x)=>n+x.minutes,0),extra:recent30(g.learning).length,unit:'分钟学习',target:600,extraTarget:8,threshold:3,extraUnit:'次学习记录',reason:'安排 3 次 20 分钟专注学习，并记录具体主题'},
+  {key:'discipline',name:'纪律',current:recent30(tasksDone).length,previous:previous30(tasksDone).length,extra:recent30(habitChecks).length,unit:'项任务',target:20,extraTarget:20,threshold:5,extraUnit:'次习惯打卡',reason:'先完成今天最重要的一项任务，再完成一个固定习惯'},
+  {key:'social',name:'社交',current:recent30(g.social).length,previous:previous30(g.social).length,extra:0,unit:'次社交行动',target:8,extraTarget:0,threshold:2,extraUnit:'',reason:'主动联系一位朋友，或安排一次有质量的深入交流'},
+  {key:'wealth',name:'财富',current:recent30(state.finance.transactions).length,previous:previous30(state.finance.transactions).length,extra:recent30(g.wealth).length,unit:'笔收支记录',target:20,extraTarget:1,threshold:2,extraUnit:'次资产快照',reason:'整理本月收支，并更新一次资产与负债快照'}
+ ];
+ const engineRoot=$('growthEngine');engineRoot.innerHTML='';
+ const assessed=metrics.map(m=>{const evidence=m.current+m.extra,sufficient=evidence>=m.threshold,score=Math.min(100,Math.round(m.current/Math.max(1,m.target)*70+(m.extraTarget?m.extra/m.extraTarget*30:30))),stalled=m.previous>=m.threshold&&evidence===0,declining=m.previous>=m.threshold&&evidence<m.previous*0.5,status=!sufficient?'待积累':stalled?'停滞':declining?'有所回落':score>=75?'稳定推进':score>=40?'持续行动':'需要加强';return {...m,sufficient,score:sufficient?score:null,stalled,declining,status,detail:m.current+' '+m.unit+(m.extraTarget?' · '+m.extra+' '+m.extraUnit:'')}});
+ assessed.forEach(m=>{const row=document.createElement('article');row.className='growth-engine-row';const top=document.createElement('div');top.className='growth-engine-head';const name=document.createElement('strong');name.textContent=m.name;const score=document.createElement('b');score.textContent=m.score===null?'待积累':m.score+'/100';top.append(name,score);const meta=document.createElement('div');meta.className='growth-engine-meta';const status=document.createElement('span');status.textContent=m.status;const detail=document.createElement('span');detail.textContent=m.detail;meta.append(status,detail);const track=document.createElement('div');track.className='growth-engine-track';const bar=document.createElement('i');bar.style.width=(m.score===null?0:m.score)+'%';track.append(bar);row.append(top,meta,track);engineRoot.append(row)});
+ const focus=assessed.filter(m=>m.sufficient).sort((a,b)=>(a.stalled?0:a.declining?1:2)-(b.stalled?0:b.declining?1:2)||a.score-b.score)[0]||assessed.find(m=>!m.sufficient);
+ if(focus){$('growthNextTitle').textContent=focus.name+'：'+focus.reason;$('growthNextReason').textContent=focus.sufficient?(focus.stalled?'过去 30 天有过行动，但最近 30 天没有记录。先恢复一个最小行动。':focus.declining?'近期行动比上一周期明显减少，先降低目标难度，恢复节奏。':'当前最值得补强的维度。建议先完成一个小行动。'):'该维度记录尚不足，先完成一条简单记录；在证据够之前不评分。'}
+ const list=$('growthHistory');list.innerHTML='';
  const rows=[
   ...g.body.map(x=>({...x,type:'身体',detail:x.weight+' kg'+(x.waist?' · 腰围 '+x.waist+' cm':'' )})),
   ...g.learning.map(x=>({...x,type:'学习',detail:x.minutes+' 分钟 · '+x.topic})),
