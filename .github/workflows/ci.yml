@@ -1,4 +1,4 @@
-name: Life Evolution CI
+name: Zhu Application CI
 on:
   push:
     branches: [main]
@@ -20,6 +20,7 @@ jobs:
           node --check app.js
           node --check auth.js
           node --check worker.js
+          node --check tests/smoke.mjs
       - name: Validate manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); console.log('manifest.json OK')"
       - name: Check required app files
@@ -35,10 +36,10 @@ jobs:
           test -s sw.js
           test -s tests/smoke.mjs
           test -s tests/backup.mjs
-      - name: Check required UI hooks
+      - name: Check Zhu UI hooks
         run: |
-          for id in profileForm profileHistory levelValue xpText xpFill taskForm taskList habitForm habitList journalInput achievementGrid workoutForm transactionForm quickForm bodyGrowthForm learningForm socialForm wealthForm growthWeekly growthHistory growthDimensions growthEngine growthNextTitle growthNextReason weeklyReviewPeriod weeklyReviewNext weeklyReviewTasks weeklyReviewGoals weeklyReviewStats growthAddNextTask goalForm taskGoal exportBtn importInput resetBtn; do
-            grep -q "id=\"$id\"" index.html || { echo "Missing UI id: $id"; exit 1; }
+          for id in authScreen authForm authTitle authSubmit authSwitch focusForm focusInput taskForm taskList habitForm habitList workoutForm financeForm journalForm learningForm lifeForm profileDrawer myBtn logoutBtn saveState; do
+            grep -q "id=\"$id\"" index.html || { echo "Missing Zhu UI id: $id"; exit 1; }
           done
       - name: Test encrypted backup write and verification
         run: node tests/backup.mjs
@@ -46,5 +47,5 @@ jobs:
         run: npm install --no-save playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run browser smoke tests
+      - name: Run Zhu browser smoke tests
         run: node tests/smoke.mjs
