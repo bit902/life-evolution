@@ -259,5 +259,25 @@ try{
  assert.equal(await authPage.locator('#authScreen').isVisible(),false);
  assert.deepEqual(authErrors,[]);
  await authContext.close();
- console.log('PASS: auth, growth tracking and import/export, independent navigation, 12-week fitness plan display, workout logging and XP, finance income/expense/budget, tasks, habits, journal/mood persistence, achievements, backup/restore, invalid backup rejection, corrupt-storage recovery, mobile layout, no browser errors');
+ // Existing account login flow, including challenge and cloud bootstrap
+ const loginContext=await browser.newContext({viewport:{width:390,height:844}});
+ await loginContext.route('**/api/**',route=>{const url=route.request().url();let body={ok:true};if(url.endsWith('/api/auth/challenge'))body={salt:'0123456789abcdef0123456789abcdef'};else if(url.endsWith('/api/auth/login'))body={token:'login-test-token',user:{id:'existing-user',email:'existing@example.com'}};else if(url.endsWith('/api/sync')&&route.request().method()==='GET')body={data:null};else if(url.endsWith('/api/auth/me'))body={user:{id:'existing-user',email:'existing@example.com'}};return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)})});
+ const loginPage=await loginContext.newPage(),loginErrors=[];loginPage.on('pageerror',e=>loginErrors.push(e.message));
+ await loginPage.goto('http://127.0.0.1:4173',{waitUntil:'domcontentloaded'});
+ await loginPage.locator('#authEmail').fill('existing@example.com');
+ await loginPage.locator('#authPassword').fill('A-strong-test-password-123');
+ await loginPage.locator('#authSubmit').click();
+ await loginPage.locator('#levelValue').waitFor();
+ assert.equal(await loginPage.locator('#authScreen').isVisible(),false);
+ assert.deepEqual(loginErrors,[]);
+ await loginContext.close();
+ // Restore a saved recovery snapshot and verify a pre-restore safety copy is retained
+ await page.locator('[data-nav="data"]').first().click();
+ assert.ok(await page.locator('#recoveryCenter .recovery-restore').count()>=1);
+ await page.locator('#recoveryCenter .recovery-restore').first().click();
+ await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('本机数据恢复成功'));
+ const recoveryAfterRestore=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes('-before-restore')).length);
+ assert.ok(recoveryAfterRestore>=1,'restore must preserve the current version before replacing it');
+ assert.equal(await page.locator('.page-view:visible').getAttribute('data-page'),'data');
+ console.log('PASS: auth registration/login, growth tracking and import/export, independent navigation, 12-week fitness plan display, workout logging and XP, finance income/expense/budget, tasks, habits, journal/mood persistence, achievements, backup/restore, invalid backup rejection, corrupt-storage recovery, mobile layout, no browser errors'); auth, growth tracking and import/export, independent navigation, 12-week fitness plan display, workout logging and XP, finance income/expense/budget, tasks, habits, journal/mood persistence, achievements, backup/restore, invalid backup rejection, corrupt-storage recovery, mobile layout, no browser errors');
 }finally{if(browser)await browser.close();server.kill('SIGTERM')}
