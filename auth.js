@@ -3,6 +3,8 @@
   const SESSION_KEY = 'life-evolution-session-v1';
   const DATA_KEY = 'life-evolution-v1';
   const OWNER_KEY = 'life-evolution-account-owner-v1';
+  const LOCAL_UPDATED_KEY = 'life-evolution-local-updated-at-v1';
+  const RECOVERY_PREFIX = 'life-evolution-recovery-v1-';
   const screen = document.getElementById('authScreen');
   const form = document.getElementById('authForm');
   const title = document.getElementById('authTitle');
@@ -14,6 +16,9 @@
   const shell = document.querySelector('.app-shell');
   let mode = 'login';
   let busy = false;
+  let pendingData = null;
+  let syncTimer = null;
+  let syncInFlight = null;
   const session = () => localStorage.getItem(SESSION_KEY);
   function toHex(bytes) { return [...new Uint8Array(bytes)].map(value => value.toString(16).padStart(2, '0')).join(''); }
   async function derivePassword(password, saltHex) {
@@ -23,6 +28,10 @@
     return toHex(bits);
   }
   function showMessage(text, error = true) { message.textContent = text; message.className = error ? 'auth-message error' : 'auth-message'; }
+  function setSaveState(text) {
+    const el = document.getElementById('saveState');
+    if (el) el.textContent = text;
+  }
   function setMode(next) {
     mode = next;
     title.textContent = mode === 'login' ? '欢迎回来' : '创建你的账号';
@@ -36,14 +45,88 @@
     if (session()) headers.authorization = 'Bearer ' + session();
     const response = await fetch(path, { ...options, headers });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || '请求失败，请稍后重试');
+    if (!response.ok) {
+      const error = new Error(body.error || '请求失败，请稍后重试');
+      error.status = response.status;
+      throw error;
+    }
     return body;
   }
-  function loadApp(user) {
+  function recoveryKey(owner, suffix) {
+    return RECOVERY_PREFIX + (owner || 'unknown') + '-' + suffix;
+  }
+  function saveRecovery(reason, owner, data, raw) {
+    const key = recoveryKey(owner, Date.now().toString());
+    const snapshot = { version: 1, savedAt: new Date().toISOString(), reason, owner: owner || null };
+    if (raw !== undefined && raw !== null) snapshot.raw = raw;
+    if (data !== undefined && data !== null) snapshot.data = data;
+    localStorage.setItem(key, JSON.stringify(snapshot));
+    return key;
+  }
+  function readLocal() {
+    const raw = localStorage.getItem(DATA_KEY);
+    if (raw === null) return { raw: null, data: null };
+    try {
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data) || data.version !== 1) {
+        throw new Error('本地数据结构无法识别');
+      }
+      return { raw, data };
+    } catch (error) {
+      saveRecovery('本地数据无法解析，登录时保留原始内容', localStorage.getItem(OWNER_KEY), null, raw);
+      throw new Error('检测到无法读取的本地数据，已先保存恢复副本。为避免覆盖数据，暂不自动登录；请先导出或恢复备份。');
+    }
+  }
+  async function syncOnLogin(userId) {
+    const localSnapshot = readLocal();
+    const local = localSnapshot.data;
+    const previousOwner = localStorage.getItem(OWNER_KEY);
+    const localUpdatedAt = Number(localStorage.getItem(LOCAL_UPDATED_KEY) || 0);
+    const remote = await api('/api/sync', { method: 'GET' });
+
+    if (previousOwner && previousOwner !== userId && localSnapshot.raw !== null) {
+      saveRecovery('切换账号前自动保存上一个账号的本地数据', previousOwner, local);
+      localStorage.removeItem(DATA_KEY);
+      localStorage.removeItem(LOCAL_UPDATED_KEY);
+    } else if (!previousOwner && localSnapshot.raw !== null && remote.data) {
+      saveRecovery('旧版本本地数据与云端数据并存，登录时自动保留本地副本', 'legacy', local);
+    }
+
+    const sameOwner = !previousOwner || previousOwner === userId;
+    const hasLocal = sameOwner && local !== null;
+    const hasRemote = remote.data !== null && remote.data !== undefined;
+
+    if (hasLocal && hasRemote) {
+      if (localUpdatedAt > Number(remote.updatedAt || 0)) {
+        saveRecovery('上传本地较新数据前保存云端版本', userId, remote.data);
+        const saved = await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
+        localStorage.setItem(LOCAL_UPDATED_KEY, String(saved.updatedAt || Date.now()));
+        localStorage.setItem(DATA_KEY, JSON.stringify(local));
+      } else {
+        if (JSON.stringify(local) !== JSON.stringify(remote.data)) {
+          saveRecovery('采用云端版本前自动保存本地版本', userId, local);
+        }
+        localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
+        localStorage.setItem(LOCAL_UPDATED_KEY, String(remote.updatedAt || Date.now()));
+      }
+    } else if (hasRemote) {
+      localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
+      localStorage.setItem(LOCAL_UPDATED_KEY, String(remote.updatedAt || Date.now()));
+    } else if (hasLocal) {
+      const saved = await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
+      localStorage.setItem(LOCAL_UPDATED_KEY, String(saved.updatedAt || Date.now()));
+    } else {
+      localStorage.removeItem(DATA_KEY);
+      localStorage.removeItem(LOCAL_UPDATED_KEY);
+    }
+
+    localStorage.setItem(OWNER_KEY, userId);
+    return { synced: true };
+  }
+  function loadApp(user, syncStatus = '● 云端已同步') {
     screen.hidden = true;
     shell.hidden = false;
-    const saveState = document.getElementById('saveState');
-    if (saveState) saveState.textContent = '● 云端已同步';
+    setSaveState(syncStatus);
     const accountEmail = document.getElementById('accountEmail');
     const accountStatus = document.getElementById('accountStatus');
     if (accountEmail) accountEmail.textContent = user && user.email ? user.email : '暂时无法读取邮箱';
@@ -52,45 +135,48 @@
     if (logout && !logout.dataset.bound) {
       logout.dataset.bound = '1';
       logout.addEventListener('click', async () => {
+        if (logout.disabled) return;
+        logout.disabled = true;
+        logout.textContent = '正在保存…';
         try {
-          const local = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
-          if (local && local.version === 1) await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
+          await window.LifeSync.flush();
           await api('/api/auth/logout', { method: 'POST' });
-        } catch {}
-        localStorage.removeItem(SESSION_KEY);
-        location.reload();
+          localStorage.removeItem(SESSION_KEY);
+          location.reload();
+        } catch (error) {
+          setSaveState('● 云端同步失败');
+          alert('退出已暂停：最新数据尚未确认同步成功。请检查网络后重试。你的登录状态和本地数据都已保留。');
+          logout.disabled = false;
+          logout.textContent = '退出';
+        }
       });
     }
     if (!window.__lifeAppLoaded) {
       window.__lifeAppLoaded = true;
       const script = document.createElement('script');
       script.src = './app.js';
+      script.onerror = () => {
+        window.__lifeAppLoaded = false;
+        setSaveState('● 页面加载失败，请刷新重试');
+      };
       document.body.appendChild(script);
     }
   }
-  async function syncOnLogin(userId) {
-    const remote = await api('/api/sync', { method: 'GET' });
-    let local = null;
-    try { local = JSON.parse(localStorage.getItem(DATA_KEY) || 'null'); } catch {}
-    const previousOwner = localStorage.getItem(OWNER_KEY);
-    if (remote.data) {
-      localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
-    } else if (local && local.version === 1 && (!previousOwner || previousOwner === userId)) {
-      await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: local }) });
-    } else if (previousOwner && previousOwner !== userId) {
-      localStorage.removeItem(DATA_KEY);
-    }
-    localStorage.setItem(OWNER_KEY, userId);
-  }
   async function enter(token, userId, userEmail) {
     localStorage.setItem(SESSION_KEY, token);
+    let syncStatus = '● 云端同步待确认';
     try {
       await syncOnLogin(userId);
-      loadApp({ id: userId, email: userEmail });
+      syncStatus = '● 云端已同步';
     } catch (error) {
-      localStorage.removeItem(SESSION_KEY);
-      throw error;
+      if (error.status === 401) {
+        localStorage.removeItem(SESSION_KEY);
+        throw error;
+      }
+      syncStatus = '● 云端暂不可用，本地已保留';
+      showMessage('账号已验证，但云端同步暂时失败。当前本地数据不会被覆盖；进入后可稍后重试。', false);
     }
+    loadApp({ id: userId, email: userEmail }, syncStatus);
   }
   switcher.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
   form.addEventListener('submit', async event => {
@@ -122,28 +208,62 @@
     if (!session()) return;
     try {
       const me = await api('/api/auth/me', { method: 'GET' });
-      await syncOnLogin(me.user.id);
-      loadApp(me.user);
-    } catch {
-      localStorage.removeItem(SESSION_KEY);
-      showMessage('登录状态已过期，请重新登录。');
+      let syncStatus = '● 云端已同步';
+      try {
+        await syncOnLogin(me.user.id);
+      } catch (error) {
+        if (error.status === 401) throw error;
+        syncStatus = '● 云端暂不可用，本地已保留';
+      }
+      loadApp(me.user, syncStatus);
+    } catch (error) {
+      if (error.status === 401) {
+        localStorage.removeItem(SESSION_KEY);
+        showMessage('登录状态已过期，请重新登录。');
+      } else {
+        showMessage('暂时无法验证登录或读取数据。请检查网络后重试；本地数据没有被主动清除。');
+      }
+    }
+  }
+  async function uploadSnapshot(snapshot) {
+    const result = await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data: snapshot }) });
+    localStorage.setItem(LOCAL_UPDATED_KEY, String(result.updatedAt || Date.now()));
+  }
+  async function flush() {
+    clearTimeout(syncTimer);
+    if (syncInFlight) await syncInFlight;
+    if (!pendingData) return;
+    const snapshot = pendingData;
+    pendingData = null;
+    syncInFlight = uploadSnapshot(snapshot);
+    try {
+      await syncInFlight;
+      if (pendingData) return await flush();
+      setSaveState('● 云端已同步');
+    } catch (error) {
+      pendingData = snapshot;
+      setSaveState('● 等待同步');
+      throw error;
+    } finally {
+      syncInFlight = null;
     }
   }
   window.LifeSync = {
     schedule(data) {
       if (!session()) return;
-      clearTimeout(window.__lifeSyncTimer);
-      window.__lifeSyncTimer = setTimeout(async () => {
-        try {
-          await api('/api/sync', { method: 'PUT', body: JSON.stringify({ data }) });
-          const el = document.getElementById('saveState');
-          if (el) el.textContent = '● 云端已同步';
-        } catch {
-          const el = document.getElementById('saveState');
-          if (el) el.textContent = '● 等待同步';
-        }
-      }, 700);
-    }
+      pendingData = JSON.parse(JSON.stringify(data));
+      localStorage.setItem(LOCAL_UPDATED_KEY, String(Date.now()));
+      setSaveState('● 正在同步');
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => { flush().catch(() => {}); }, 700);
+    },
+    flush
   };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && pendingData) flush().catch(() => {});
+  });
+  window.addEventListener('pagehide', () => {
+    if (pendingData) flush().catch(() => {});
+  });
   boot();
 })();
