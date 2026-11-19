@@ -246,7 +246,7 @@
       try {
         await syncOnLogin(me.user.id);
       } catch (error) {
-        if (error.status === 401) throw error;
+        if (error.status === 401 || error.fatalDataProtection) throw error;
         syncStatus = '● 云端暂不可用，本地已保留';
       }
       loadApp(me.user, syncStatus);
