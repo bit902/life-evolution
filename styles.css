@@ -90,3 +90,14 @@ nav button.active{color:#007aff;background:#eef5ff}
  article{border-radius:18px;padding:17px}
  h2{margin-top:26px}
 }
+
+/* Today's glance: three live health metrics */
+.daily-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 24px}
+.overview-item{min-width:0;background:#fff;border:0;border-radius:17px;padding:13px 12px;margin:0;box-shadow:0 1px 3px rgba(0,0,0,.035)}
+.overview-head{display:flex;justify-content:space-between;align-items:center;gap:3px;color:#86868b;font-size:11px;font-weight:600;white-space:nowrap}
+.overview-head span:last-child{font-size:9px;font-weight:500}
+.overview-item strong{display:block;font-size:20px;letter-spacing:-.6px;margin:10px 0 9px;white-space:nowrap}
+.overview-track{height:5px;background:#ececf0;border-radius:99px;overflow:hidden}
+.overview-track i{display:block;height:100%;background:#007aff;border-radius:99px;transition:width .25s ease}
+.overview-item small{display:block;font-size:9px;color:#86868b;margin-top:7px;white-space:nowrap}
+@media(max-width:380px){.daily-overview{gap:6px}.overview-item{padding:11px 9px}.overview-item strong{font-size:18px}.overview-head{font-size:10px}.overview-head span:last-child{font-size:8px}}
