@@ -34,5 +34,5 @@ jobs:
       - name: Check referenced local assets
         run: |
           grep -q 'href="./styles.css"' index.html
-          grep -q 'src="./auth.js"' index.html
+          grep -q 'src="./app.js"' index.html
           grep -q 'href="./manifest.json"' index.html
