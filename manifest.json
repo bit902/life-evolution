@@ -1,14 +1,19 @@
 {
   "name": "筑",
   "short_name": "筑",
-  "description": "把日子过好，把人生一点点筑起来",
+  "description": "个人身体重组管理",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f7fb",
-  "theme_color": "#2563eb",
+  "background_color": "#f4f7f3",
+  "theme_color": "#326448",
   "icons": [
-    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

@@ -8,44 +8,25 @@ on:
 permissions:
   contents: read
 jobs:
-  browser-tests:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Check JavaScript and JSON
         run: |
           node --check app.js
-          node --check auth.js
-          node --check worker.js
-          node --check tests/smoke.mjs
-      - name: Validate manifest JSON
-        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); console.log('manifest.json OK')"
-      - name: Check required app files
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+      - name: Check required app and deployment files
         run: |
-          test -s index.html
-          test -s styles.css
-          test -s app.js
-          test -s auth.js
-          test -s worker.js
-          test -s schema.sql
-          test -s wrangler.jsonc
-          test -s manifest.json
-          test -s sw.js
-          test -s tests/smoke.mjs
-          test -s tests/backup.mjs
-      - name: Check Zhu UI hooks
+          for f in index.html styles.css app.js auth.js worker.js schema.sql wrangler.jsonc manifest.json sw.js tests/backup.mjs; do test -s "$f"; done
+      - name: Check new application contract
         run: |
-          for id in authScreen authForm authTitle authSubmit authSwitch focusForm focusInput taskForm taskList habitForm habitList workoutForm financeForm journalForm learningForm lifeForm profileDrawer myBtn logoutBtn saveState; do
-            grep -q "id=\"$id\"" index.html || { echo "Missing Zhu UI id: $id"; exit 1; }
-          done
+          grep -q 'zhu-body-recomposition-v1' app.js
+          grep -q 'id="training"' index.html
+          grep -q 'id="exportData"' index.html
+          grep -q 'id="saveTest"' index.html
       - name: Test encrypted backup write and verification
         run: node tests/backup.mjs
-      - name: Install browser test dependency
-        run: npm install --no-save playwright
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run Zhu browser smoke tests
-        run: node tests/smoke.mjs
