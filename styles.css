@@ -101,3 +101,20 @@ nav button.active{color:#007aff;background:#eef5ff}
 .overview-track i{display:block;height:100%;background:#007aff;border-radius:99px;transition:width .25s ease}
 .overview-item small{display:block;font-size:9px;color:#86868b;margin-top:7px;white-space:nowrap}
 @media(max-width:380px){.daily-overview{gap:6px}.overview-item{padding:11px 9px}.overview-item strong{font-size:18px}.overview-head{font-size:10px}.overview-head span:last-child{font-size:8px}}
+
+/* Per-session repetition visualization */
+.workout-log{background:#fff;border-radius:18px;padding:15px 14px;margin:12px 0;border:1px solid #ededf0}
+.workout-log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #f0f0f2}
+.workout-log-head b{font-size:14px;color:#1d1d1f}
+.workout-log-head span{font-size:10px;color:#86868b}
+.workout-exercise{padding:11px 0 9px;border-bottom:1px solid #f2f2f4}
+.workout-exercise:last-child{border-bottom:0;padding-bottom:2px}
+.workout-exercise-name{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#424245;margin-bottom:8px}
+.workout-exercise-name b{font-size:12px;color:#007aff}
+.rep-bars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:end;height:78px}
+.rep-set{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
+.rep-track{height:48px;width:100%;max-width:35px;background:#f1f5fb;border-radius:7px 7px 3px 3px;display:flex;align-items:flex-end;overflow:hidden}
+.rep-track i{display:block;width:100%;min-height:0;background:linear-gradient(180deg,#45a3ff,#007aff);border-radius:6px 6px 2px 2px}
+.rep-set small{font-size:9px;color:#86868b}
+.rep-set b{font-size:11px;color:#1d1d1f}
+.legacy-workout{font-size:11px;color:#86868b;margin:10px 0 0}
