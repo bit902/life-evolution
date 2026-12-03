@@ -118,3 +118,16 @@ nav button.active{color:#007aff;background:#eef5ff}
 .rep-set small{font-size:9px;color:#86868b}
 .rep-set b{font-size:11px;color:#1d1d1f}
 .legacy-workout{font-size:11px;color:#86868b;margin:10px 0 0}
+
+.daily-reps-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.daily-reps-summary>div{background:#f5f5f7;border-radius:14px;padding:12px}
+.daily-reps-summary small{display:block;color:#86868b;font-size:10px;margin-bottom:6px}
+.daily-reps-summary strong{font-size:21px;color:#1d1d1f}
+.daily-reps-chart{height:145px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;padding:12px 0 4px}
+.daily-reps-col{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;min-width:0}
+.daily-reps-col>b{font-size:10px;color:#1d1d1f;font-weight:650}
+.daily-reps-track{height:88px;width:100%;max-width:25px;background:#f0f0f4;border-radius:7px 7px 3px 3px;display:flex;align-items:flex-end;overflow:hidden}
+.daily-reps-track i{display:block;width:100%;background:linear-gradient(180deg,#45a3ff,#007aff);border-radius:6px 6px 2px 2px}
+.daily-reps-col small{font-size:9px;color:#86868b;white-space:nowrap}
+.daily-reps-detail{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid #f0f0f2;font-size:12px;color:#424245}
+.daily-reps-detail strong{color:#007aff}
