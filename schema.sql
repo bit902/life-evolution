@@ -28,9 +28,12 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
 -- Dedicated, revocable bearer-key channel for AI-assisted food logging.
 CREATE TABLE IF NOT EXISTS food_integrations (
   token_hash TEXT PRIMARY KEY,
+  integration_id TEXT NOT NULL,
+  scope TEXT NOT NULL CHECK(scope IN ('device', 'writer')),
   created_at INTEGER NOT NULL,
   revoked_at INTEGER
 );
+CREATE INDEX IF NOT EXISTS food_integrations_group_idx ON food_integrations(integration_id);
 CREATE TABLE IF NOT EXISTS food_inbox (
   id TEXT PRIMARY KEY,
   token_hash TEXT NOT NULL REFERENCES food_integrations(token_hash) ON DELETE CASCADE,
