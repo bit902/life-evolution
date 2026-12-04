@@ -36,11 +36,11 @@ CREATE TABLE IF NOT EXISTS food_integrations (
 CREATE INDEX IF NOT EXISTS food_integrations_group_idx ON food_integrations(integration_id);
 CREATE TABLE IF NOT EXISTS food_inbox (
   id TEXT PRIMARY KEY,
-  token_hash TEXT NOT NULL REFERENCES food_integrations(token_hash) ON DELETE CASCADE,
+  integration_id TEXT NOT NULL REFERENCES food_integrations(integration_id) ON DELETE CASCADE,
   idempotency_key TEXT NOT NULL,
   payload_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   consumed_at INTEGER,
-  UNIQUE(token_hash, idempotency_key)
+  UNIQUE(integration_id, idempotency_key)
 );
-CREATE INDEX IF NOT EXISTS food_inbox_pending_idx ON food_inbox(token_hash, consumed_at, created_at);
+CREATE INDEX IF NOT EXISTS food_inbox_pending_idx ON food_inbox(integration_id, consumed_at, created_at);
