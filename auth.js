@@ -206,13 +206,35 @@
     if (!window.__zhuAppReady && !window.__lifeAppLoading) {
       window.__lifeAppLoading = true;
       const script = document.createElement('script');
-      script.src = './app.js?v=zhu-runtime-check-20261204-2';
+      script.src = './app.js?v=zhu-runtime-check-20261204-3';
+      window.__zhuAppRuntimeError = '';
+      if (!window.__zhuRuntimeErrorHooked) {
+        window.__zhuRuntimeErrorHooked = true;
+        window.addEventListener('error', event => {
+          if (event.filename && event.filename.includes('/app.js')) {
+            const detail = String(event.message || '未知脚本错误').slice(0, 110);
+            window.__zhuAppRuntimeError = detail;
+            setSaveState('● 主程序错误：' + detail);
+            console.error('[筑] app.js 运行异常', event.error || event.message);
+          }
+        });
+        window.addEventListener('unhandledrejection', event => {
+          if (window.__lifeAppLoading) {
+            const reason = event.reason;
+            const detail = String(reason && reason.message || reason || '异步初始化异常').slice(0, 110);
+            window.__zhuAppRuntimeError = detail;
+            setSaveState('● 初始化异常：' + detail);
+            console.error('[筑] app.js 初始化 Promise 异常', reason);
+          }
+        });
+      }
       script.onload = () => {
         window.__lifeAppLoading = false;
         if (!window.__zhuAppReady) {
           window.__lifeAppLoaded = false;
-          setSaveState('● 主程序已下载，但启动未完成');
-          console.error('[筑] app.js 已下载，但未发出启动完成信号');
+          const detail = window.__zhuAppRuntimeError;
+          setSaveState(detail ? '● 启动失败：' + detail : '● 主程序已下载，但启动未完成（未捕获到具体错误）');
+          console.error('[筑] app.js 未完成启动', detail || '未捕获到具体错误');
         } else {
           window.__lifeAppLoaded = true;
           setSaveState('● 页面已就绪');
