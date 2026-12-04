@@ -206,7 +206,7 @@
     if (!window.__zhuAppReady && !window.__lifeAppLoading) {
       window.__lifeAppLoading = true;
       const script = document.createElement('script');
-      script.src = './app.js?v=zhu-dashboard-20261204-5';
+      script.src = './app.js?v=zhu-dashboard-20261204-6';
       window.__zhuAppRuntimeError = '';
       if (!window.__zhuRuntimeErrorHooked) {
         window.__zhuRuntimeErrorHooked = true;
