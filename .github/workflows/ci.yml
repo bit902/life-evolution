@@ -27,6 +27,6 @@ jobs:
           grep -q 'zhu-body-recomposition-v1' app.js
           grep -q 'id="training"' index.html
           grep -q 'id="exportData"' index.html
-          grep -q 'id="saveTest"' index.html
+          grep -q 'id="saveTest"' index.html\n          grep -q 'handleFoodApi' worker.js\n          grep -q 'food_inbox' schema.sql
       - name: Test encrypted backup write and verification
         run: node tests/backup.mjs

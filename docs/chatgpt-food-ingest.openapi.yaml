@@ -1,0 +1,91 @@
+openapi: 3.1.0
+info:
+  title: Zhu AI Food Logging API
+  version: 1.0.0
+  description: Submit an AI-estimated meal to the user's Zhu app. The app pulls queued entries while open.
+servers:
+  - url: https://YOUR-ZHU-WORKER-DOMAIN
+paths:
+  /api/food-ingest:
+    post:
+      operationId: addFoodEntry
+      summary: Add a food log to Zhu
+      description: Queue one meal for the user's Zhu app. The app imports it automatically when open.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotencyKey, entry]
+              properties:
+                idempotencyKey:
+                  type: string
+                  description: Unique key for this specific meal record to prevent duplicate entries.
+                entry:
+                  type: object
+                  required: [date, meal, foods, calories_kcal, protein_g, carbs_g, fat_g]
+                  properties:
+                    date:
+                      type: string
+                      format: date
+                    meal:
+                      type: string
+                      enum: [早餐, 午餐, 晚餐, 加餐]
+                    foods:
+                      type: array
+                      minItems: 1
+                      maxItems: 20
+                      items:
+                        type: object
+                        required: [name]
+                        properties:
+                          name:
+                            type: string
+                            maxLength: 80
+                          quantity:
+                            type: string
+                            maxLength: 80
+                    calories_kcal:
+                      type: number
+                      minimum: 0
+                      maximum: 5000
+                    protein_g:
+                      type: number
+                      minimum: 0
+                      maximum: 5000
+                    carbs_g:
+                      type: number
+                      minimum: 0
+                      maximum: 5000
+                    fat_g:
+                      type: number
+                      minimum: 0
+                      maximum: 5000
+                    notes:
+                      type: string
+                      maxLength: 300
+      responses:
+        "200":
+          description: Meal accepted into the inbox.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  accepted:
+                    type: boolean
+        "401":
+          description: Missing, invalid, or revoked bearer token.
+        "400":
+          description: Invalid meal data.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: ZhuFoodToken
