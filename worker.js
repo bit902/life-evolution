@@ -56,7 +56,7 @@ async function handleFoodApi(request, env, url) {
       for (const key of nutrition) if (!Number.isFinite(Number(entry[key])) || Number(entry[key]) < 0 || Number(entry[key]) > 5000) return json({ error: "营养数据无效：" + key }, 400);
       const id = crypto.randomUUID();
       const payload = JSON.stringify({ id, date, meal, foods: foods.map(x => ({ name: x.name.trim(), quantity: String(x.quantity || "").slice(0, 80) })), calories_kcal: Number(entry.calories_kcal), protein_g: Number(entry.protein_g), carbs_g: Number(entry.carbs_g), fat_g: Number(entry.fat_g), notes: String(entry.notes || "").slice(0, 300) });
-      await env.DB.prepare("INSERT INTO food_inbox (id, integration_id, idempotency_key, payload_json, created_at) VALUES (?,?,?,?,?) ON CONFLICT(token_hash,idempotency_key) DO NOTHING").bind(id, integration.integration_id, idempotencyKey, payload, Date.now()).run();
+      await env.DB.prepare("INSERT INTO food_inbox (id, integration_id, idempotency_key, payload_json, created_at) VALUES (?,?,?,?,?) ON CONFLICT(integration_id,idempotency_key) DO NOTHING").bind(id, integration.integration_id, idempotencyKey, payload, Date.now()).run();
       return json({ ok: true, accepted: true });
     }
     if (url.pathname === "/api/food-inbox" && request.method === "GET") {
