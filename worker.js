@@ -21,7 +21,7 @@ async function authUser(request, env) {
   return row || null;
 }
 async function foodIntegration(request, env) {
-  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!/^[a-f0-9]{64}$/i.test(token)) return null;
   const tokenHash = await hash(token);
   return await env.DB.prepare("SELECT token_hash FROM food_integrations WHERE token_hash = ? AND revoked_at IS NULL").bind(tokenHash).first();
@@ -47,7 +47,7 @@ async function handleFoodApi(request, env, url) {
       const foods = entry.foods;
       const idempotencyKey = String(body.idempotencyKey || "");
       const nutrition = ["calories_kcal", "protein_g", "carbs_g", "fat_g"];
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["早餐","午餐","晚餐","加餐"].includes(meal)) return json({ error: "日期或餐次无效" }, 400);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !["早餐","午餐","晚餐","加餐"].includes(meal)) return json({ error: "日期或餐次无效" }, 400);
       if (!Array.isArray(foods) || foods.length < 1 || foods.length > 20 || foods.some(x => !x || typeof x.name !== "string" || !x.name.trim() || x.name.length > 80)) return json({ error: "食物列表无效" }, 400);
       if (!idempotencyKey || idempotencyKey.length > 100) return json({ error: "缺少幂等键" }, 400);
       for (const key of nutrition) if (!Number.isFinite(Number(entry[key])) || Number(entry[key]) < 0 || Number(entry[key]) > 5000) return json({ error: "营养数据无效：" + key }, 400);
