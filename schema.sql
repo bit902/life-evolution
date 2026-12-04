@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS food_integrations (
 CREATE INDEX IF NOT EXISTS food_integrations_group_idx ON food_integrations(integration_id);
 CREATE TABLE IF NOT EXISTS food_inbox (
   id TEXT PRIMARY KEY,
-  integration_id TEXT NOT NULL REFERENCES food_integrations(integration_id) ON DELETE CASCADE,
+  integration_id TEXT NOT NULL,
   idempotency_key TEXT NOT NULL,
   payload_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
