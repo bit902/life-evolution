@@ -1,0 +1,75 @@
+openapi: 3.1.0
+info:
+  title: Zhu AI Food Logging API
+  version: 1.0.0
+  description: Append estimated food and nutrition records to the authenticated user's Zhu daily log.
+servers:
+  - url: https://YOUR-ZHU-DOMAIN
+    description: Replace with the deployed Zhu site origin.
+paths:
+  /api/integrations/food-log:
+    post:
+      operationId: addFoodLog
+      summary: Add food to Zhu
+      description: Adds one or more foods to a date and meal, and updates daily and meal protein totals. Use a stable item id when retrying the same request to prevent duplicate entries.
+      security:
+        - FoodLogBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, mealType, items]
+              properties:
+                date:
+                  type: string
+                  format: date
+                  description: Local calendar date in YYYY-MM-DD.
+                mealType:
+                  type: string
+                  enum: [早餐, 午餐, 晚餐, 加餐]
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [id, name, quantity, calories, protein, carbs, fat]
+                    properties:
+                      id:
+                        type: string
+                        description: Stable unique id for idempotent retries.
+                      name:
+                        type: string
+                      quantity:
+                        type: string
+                      calories:
+                        type: number
+                        minimum: 0
+                      protein:
+                        type: number
+                        minimum: 0
+                      carbs:
+                        type: number
+                        minimum: 0
+                      fat:
+                        type: number
+                        minimum: 0
+                      notes:
+                        type: string
+      responses:
+        '200':
+          description: Food log saved or duplicate request ignored.
+        '401':
+          description: Missing, invalid, or revoked integration key.
+        '409':
+          description: Existing account data is incompatible; no write performed.
+        '413':
+          description: Payload too large.
+components:
+  securitySchemes:
+    FoodLogBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Zhu food integration key
