@@ -56,12 +56,12 @@ async function handleFoodApi(request, env, url) {
       for (const key of nutrition) if (!Number.isFinite(Number(entry[key])) || Number(entry[key]) < 0 || Number(entry[key]) > 5000) return json({ error: "营养数据无效：" + key }, 400);
       const id = crypto.randomUUID();
       const payload = JSON.stringify({ id, date, meal, foods: foods.map(x => ({ name: x.name.trim(), quantity: String(x.quantity || "").slice(0, 80) })), calories_kcal: Number(entry.calories_kcal), protein_g: Number(entry.protein_g), carbs_g: Number(entry.carbs_g), fat_g: Number(entry.fat_g), notes: String(entry.notes || "").slice(0, 300) });
-      await env.DB.prepare("INSERT INTO food_inbox (id, token_hash, idempotency_key, payload_json, created_at) VALUES (?,?,?,?,?) ON CONFLICT(token_hash,idempotency_key) DO NOTHING").bind(id, integration.token_hash, idempotencyKey, payload, Date.now()).run();
+      await env.DB.prepare("INSERT INTO food_inbox (id, integration_id, idempotency_key, payload_json, created_at) VALUES (?,?,?,?,?) ON CONFLICT(token_hash,idempotency_key) DO NOTHING").bind(id, integration.integration_id, idempotencyKey, payload, Date.now()).run();
       return json({ ok: true, accepted: true });
     }
     if (url.pathname === "/api/food-inbox" && request.method === "GET") {
       if (integration.scope !== "device") return json({ error: "此密钥没有读取权限" }, 403);
-      const rows = await env.DB.prepare("SELECT id, payload_json, created_at FROM food_inbox WHERE token_hash = ? AND consumed_at IS NULL ORDER BY created_at LIMIT 50").bind(integration.token_hash).all();
+      const rows = await env.DB.prepare("SELECT id, payload_json, created_at FROM food_inbox WHERE integration_id = ? AND consumed_at IS NULL ORDER BY created_at LIMIT 50").bind(integration.integration_id).all();
       return json({ entries: (rows.results || []).map(row => ({ id: row.id, ...JSON.parse(row.payload_json), createdAt: row.created_at })) });
     }
     if (url.pathname === "/api/food-inbox/ack" && request.method === "POST") {
@@ -69,7 +69,7 @@ async function handleFoodApi(request, env, url) {
       let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
       if (!Array.isArray(body.ids) || body.ids.length > 50) return json({ error: "确认列表无效" }, 400);
       const now = Date.now();
-      for (const id of body.ids) if (typeof id === "string" && id.length <= 64) await env.DB.prepare("UPDATE food_inbox SET consumed_at = ? WHERE id = ? AND token_hash = ? AND consumed_at IS NULL").bind(now, id, integration.token_hash).run();
+      for (const id of body.ids) if (typeof id === "string" && id.length <= 64) await env.DB.prepare("UPDATE food_inbox SET consumed_at = ? WHERE id = ? AND integration_id = ? AND consumed_at IS NULL").bind(now, id, integration.integration_id).run();
       return json({ ok: true });
     }
     if (url.pathname === "/api/food-connect/revoke" && request.method === "POST") {
