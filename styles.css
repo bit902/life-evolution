@@ -159,3 +159,12 @@ nav button.active{background:#eef5ff;color:#2563eb}
 .water-day small{font-size:9px;color:#718096;white-space:nowrap}
 .water-scale{display:flex;justify-content:space-between;font-size:9px;color:#718096;margin-top:7px}
 .sleep-card #sleepDate{max-width:220px}
+
+/* Water history: horizontal daily bars */
+.water-chart{height:auto;display:flex;flex-direction:column;gap:10px;align-items:stretch;padding:2px 0}
+.water-day{height:auto;display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:9px;min-width:0}
+.water-date{font-size:10px;color:#718096;white-space:nowrap;text-align:left}
+.water-track{height:9px;width:100%;max-width:none;background:#edf4ff;border-radius:99px;display:block;overflow:hidden}
+.water-track i{display:block;height:100%;background:linear-gradient(90deg,#93c5fd,#2563eb);border-radius:99px;min-height:0}
+.water-day b{font-size:10px;color:#172b4d;white-space:nowrap;text-align:right}
+.water-scale{margin-top:10px}
