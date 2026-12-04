@@ -24,21 +24,24 @@ async function foodIntegration(request, env) {
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!/^[a-f0-9]{64}$/i.test(token)) return null;
   const tokenHash = await hash(token);
-  return await env.DB.prepare("SELECT token_hash FROM food_integrations WHERE token_hash = ? AND revoked_at IS NULL").bind(tokenHash).first();
+  return await env.DB.prepare("SELECT token_hash, integration_id, scope FROM food_integrations WHERE token_hash = ? AND revoked_at IS NULL").bind(tokenHash).first();
 }
 async function handleFoodApi(request, env, url) {
   if (url.pathname === "/api/food-connect/register" && request.method === "POST") {
     let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
-    const token = String(body.token || "");
-    if (!/^[a-f0-9]{64}$/i.test(token)) return json({ error: "连接密钥格式无效" }, 400);
-    const tokenHash = await hash(token);
-    await env.DB.prepare("INSERT INTO food_integrations (token_hash, created_at) VALUES (?, ?) ON CONFLICT(token_hash) DO UPDATE SET revoked_at = NULL").bind(tokenHash, Date.now()).run();
+    const deviceToken = String(body.deviceToken || "");
+    const writerToken = String(body.writerToken || "");
+    if (!/^[a-f0-9]{64}$/i.test(deviceToken) || !/^[a-f0-9]{64}$/i.test(writerToken) || deviceToken === writerToken) return json({ error: "连接密钥格式无效" }, 400);
+    const integrationId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO food_integrations (token_hash, integration_id, scope, created_at) VALUES (?, ?, ?, ?)").bind(await hash(deviceToken), integrationId, "device", Date.now()).run();
+    await env.DB.prepare("INSERT INTO food_integrations (token_hash, integration_id, scope, created_at) VALUES (?, ?, ?, ?)").bind(await hash(writerToken), integrationId, "writer", Date.now()).run();
     return json({ ok: true });
   }
   if (url.pathname.startsWith("/api/food-")) {
     const integration = await foodIntegration(request, env);
     if (!integration) return json({ error: "连接密钥无效或已撤销" }, 401);
     if (url.pathname === "/api/food-ingest" && request.method === "POST") {
+      if (integration.scope !== "writer") return json({ error: "此密钥没有写入权限" }, 403);
       let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
       const entry = body && body.entry;
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return json({ error: "饮食记录格式无效" }, 400);
@@ -57,10 +60,12 @@ async function handleFoodApi(request, env, url) {
       return json({ ok: true, accepted: true });
     }
     if (url.pathname === "/api/food-inbox" && request.method === "GET") {
+      if (integration.scope !== "device") return json({ error: "此密钥没有读取权限" }, 403);
       const rows = await env.DB.prepare("SELECT id, payload_json, created_at FROM food_inbox WHERE token_hash = ? AND consumed_at IS NULL ORDER BY created_at LIMIT 50").bind(integration.token_hash).all();
       return json({ entries: (rows.results || []).map(row => ({ id: row.id, ...JSON.parse(row.payload_json), createdAt: row.created_at })) });
     }
     if (url.pathname === "/api/food-inbox/ack" && request.method === "POST") {
+      if (integration.scope !== "device") return json({ error: "此密钥没有确认权限" }, 403);
       let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
       if (!Array.isArray(body.ids) || body.ids.length > 50) return json({ error: "确认列表无效" }, 400);
       const now = Date.now();
@@ -68,7 +73,7 @@ async function handleFoodApi(request, env, url) {
       return json({ ok: true });
     }
     if (url.pathname === "/api/food-connect/revoke" && request.method === "POST") {
-      await env.DB.prepare("UPDATE food_integrations SET revoked_at = ? WHERE token_hash = ?").bind(Date.now(), integration.token_hash).run();
+      await env.DB.prepare("UPDATE food_integrations SET revoked_at = ? WHERE integration_id = ?").bind(Date.now(), integration.integration_id).run();
       return json({ ok: true });
     }
   }
