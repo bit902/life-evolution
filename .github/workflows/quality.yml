@@ -37,4 +37,5 @@ jobs:
           grep -Eq 'src="./auth.js([?][^"]*)?"' index.html
           grep -q 'href="./manifest.json"' index.html
           grep -q 'id="foodLogList"' index.html
-          test -s openapi.yaml
+          grep -q 'id="saveFoodLog"' index.html
+          ! grep -q 'AI 饮食自动录入\|createFoodToken\|revokeFoodToken\|/api/integrations/food-log' index.html app.js worker.js
