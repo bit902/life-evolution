@@ -33,8 +33,8 @@ jobs:
           test -s sw.js
       - name: Check referenced local assets
         run: |
-          grep -q 'href="./styles.css"' index.html
-          grep -q 'src="./auth.js"' index.html
+          grep -Eq 'href="./styles.css([?][^"]*)?"' index.html
+          grep -Eq 'src="./auth.js([?][^"]*)?"' index.html
           grep -q 'href="./manifest.json"' index.html
           grep -q 'id="foodLogList"' index.html
           test -s openapi.yaml
