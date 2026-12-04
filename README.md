@@ -16,7 +16,7 @@ iPhone 优先的 RPG 风格个人成长 PWA。第二阶段代码已加入邮箱 
 ## Cloudflare 部署
 
 1. 在 Cloudflare 创建 D1 数据库，名称为 `life-evolution-db`。
-2. 在 D1 控制台执行 `schema.sql` 中的 SQL。
+2. 新建数据库时，在 D1 控制台执行 `schema.sql` 中的全部 SQL；已有数据库则额外执行 `migrations/0002_integration_tokens.sql`。
 3. 把 D1 数据库 ID 填入 `wrangler.jsonc` 的 `d1_databases[0].database_id`，替换占位文本 `REPLACE_WITH_D1_DATABASE_ID`。
 4. 将 GitHub 仓库连接到 Cloudflare Workers Builds，部署命令使用 `npx wrangler deploy`。
 5. 确认 Worker 绑定名称为 `DB`（D1）和 `ASSETS`（静态资源）。
@@ -64,3 +64,15 @@ iPhone 优先的 RPG 风格个人成长 PWA。第二阶段代码已加入邮箱 
 - 目标与任务联动：创建任务时可关联一个进行中的目标；任务完成、撤销或删除时自动重算目标进度。每个目标可设置需要完成的行动数，关联任务自动继承目标维度。
 
 - 自动周复盘：按最近7天与前7天比较训练、学习、任务、习惯和社交行动，展示进行中目标、未完成任务，并基于已记录数据提示下周优先行动。任务完成时间单独记录，撤销时清除，兼容旧任务。
+
+
+## ChatGPT AI 饮食自动录入
+
+- Worker 提供 `POST /api/integrations/food-log`，使用独立饮食录入密钥鉴权；密钥只保存 SHA-256 摘要，不保存明文。
+- 在「我的 → AI 饮食自动录入」生成密钥。生成会轮换旧密钥，页面只显示新密钥一次；撤销按钮可立即停用。
+- 现有 D1 数据库必须先执行 `migrations/0002_integration_tokens.sql`；新数据库直接执行更新后的 `schema.sql` 即可。
+- OpenAPI 定义在 `openapi.yaml`。部署后将其中的 `https://YOUR-ZHU-DOMAIN` 替换为实际站点域名，再将该 OpenAPI 文档导入支持 Actions 的 ChatGPT 自定义 GPT，并配置 Bearer API Key 为刚生成的 `zhu_food_...` 密钥。
+- 请求中的 `date` 使用本地日期 YYYY-MM-DD，`mealType` 为早餐/午餐/晚餐/加餐；每项食物需提供名称、数量、热量、蛋白质、碳水和脂肪。相同食物重试时请复用相同 `id`，避免重复记账。
+- 成功写入后会累加当天总蛋白质及对应餐次蛋白质，并保存食物明细。筑在打开或重新回到前台时会拉取较新的云端数据。
+- 安全边界：饮食密钥仅允许写入饮食记录，不可读取账户数据、训练数据或其他个人资料。不要把密钥放入公开仓库或分享给他人。
+- 注意：本次代码更新不会自动部署 Cloudflare，也不会自动执行 D1 migration；完成部署和迁移后才可使用。当前 ChatGPT 对话本身不能直接调用任意新建的 API，仍需在支持 Actions 的自定义 GPT 中配置 OpenAPI 与密钥。
