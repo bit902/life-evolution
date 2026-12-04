@@ -320,6 +320,20 @@
       if (syncInFlight === request) syncInFlight = null;
     }
   }
+  async function refreshRemote() {
+    if (!session() || pendingData || syncInFlight) return false;
+    const remote = await api('/api/sync', { method: 'GET' });
+    const remoteAt = Number(remote.updatedAt || 0);
+    const localAt = Number(localStorage.getItem(LOCAL_UPDATED_KEY) || 0);
+    if (remote.data && remoteAt > localAt) {
+      localStorage.setItem(DATA_KEY, JSON.stringify(remote.data));
+      localStorage.setItem(LOCAL_UPDATED_KEY, String(remoteAt));
+      window.dispatchEvent(new Event('zhu:data-updated'));
+      setSaveState('● 云端已同步');
+      return true;
+    }
+    return false;
+  }
   window.LifeSync = {
     schedule(data) {
       if (!session()) return;
@@ -336,11 +350,14 @@
       clearTimeout(syncTimer);
       syncTimer = setTimeout(() => { flush().catch(() => {}); }, 700);
     },
-    flush
+    flush,
+    refresh: refreshRemote
   };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && pendingData) flush().catch(() => {});
+    if (document.visibilityState === 'visible') refreshRemote().catch(() => {});
   });
+  window.addEventListener('focus', () => refreshRemote().catch(() => {}));
   window.addEventListener('online', () => {
     if (pendingData) {
       if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
