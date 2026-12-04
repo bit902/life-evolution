@@ -17,7 +17,7 @@ jobs:
         run: |
           node --check app.js
           node --check auth.js
-          node --check worker.js
+          node --check worker.js\n          node tests/smoke.mjs
       - name: Validate PWA manifest JSON
         run: python -m json.tool manifest.json > /dev/null
       - name: Check required app files
