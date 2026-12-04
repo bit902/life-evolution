@@ -168,3 +168,16 @@ nav button.active{background:#eef5ff;color:#2563eb}
 .water-track i{display:block;height:100%;background:linear-gradient(90deg,#93c5fd,#2563eb);border-radius:99px;min-height:0}
 .water-day b{font-size:10px;color:#172b4d;white-space:nowrap;text-align:right}
 .water-scale{margin-top:10px}
+
+/* Water module: full-width horizontal split layout */
+#home .water-card{grid-column:1/-1;min-width:0}
+.water-layout{display:grid;grid-template-columns:minmax(145px,.78fr) minmax(0,1.5fr);gap:18px;align-items:center;width:100%}
+.water-main{min-width:0}
+.water-main>strong{display:block;font-size:24px;letter-spacing:-.6px;margin:7px 0 10px}
+.water-main button{display:block;width:100%;margin:7px 0 0;white-space:nowrap;padding:10px 8px;font-size:11px}
+.water-main p{font-size:10px;line-height:1.55;margin:9px 0 0}
+.water-layout .water-viz{min-width:0;margin:0;padding:0 0 0 14px;border-top:0;border-left:1px solid #e8edf5}
+.water-layout .water-chart{gap:9px}
+.water-layout .water-day{grid-template-columns:38px minmax(0,1fr) 34px;gap:6px}
+.water-layout .water-scale{font-size:8px;gap:4px}
+@media(max-width:390px){.water-layout{grid-template-columns:minmax(116px,.78fr) minmax(0,1.25fr);gap:10px}.water-layout .water-viz{padding-left:9px}.water-main>strong{font-size:21px}.water-main button{font-size:10px;padding:9px 5px}.water-layout .water-day{grid-template-columns:34px minmax(0,1fr) 30px;gap:4px}.water-layout .water-date,.water-layout .water-day b{font-size:9px}}
