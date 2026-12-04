@@ -63,3 +63,75 @@
 .food-log-row>div{min-width:0}
 .food-log-row small{display:block;color:#64748b;margin-top:4px}
 .food-log-row>strong{white-space:nowrap;color:#2563eb}
+
+
+/* Home refresh: calm iOS-style hierarchy and live daily dashboard */
+:root{color:#172033;background:#f5f8fd;--g:#2563eb;--muted:#718096;--line:#e5ebf4}
+body{max-width:680px;background:#f5f8fd;color:#172033;padding-bottom:calc(100px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+header{height:58px;padding:0 20px;background:rgba(245,248,253,.88);border-bottom:1px solid rgba(30,64,120,.07);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px)}
+.brand{font-size:21px;letter-spacing:-.5px;color:#172033}
+.brand small{font-size:11px;font-weight:550;color:#8792a4}
+main{padding:16px 18px 26px}
+.hero{background:linear-gradient(145deg,#eaf2ff 0%,#f4f8ff 100%);border:1px solid #e2ecfb;border-radius:23px;padding:21px 20px;margin-bottom:18px}
+.hero h1{font-size:27px;line-height:1.2;letter-spacing:-.8px;font-weight:760;color:#172033;margin:9px 0}
+.hero em{color:#2563eb}
+.hero p{font-size:12px;line-height:1.65;color:#68778e;margin:8px 0}
+.hero b{font-size:11px;color:#536783;font-weight:650}
+h1{font-size:27px;letter-spacing:-.7px;color:#172033}
+h2{font-size:18px;letter-spacing:-.3px;font-weight:720;color:#172033;margin:23px 2px 11px}
+h3{font-size:14px;font-weight:700;color:#172033}
+.section-title{margin:20px 2px 10px}
+article{background:#fff;border:1px solid #e8edf5;border-radius:19px;padding:16px;margin:10px 0;box-shadow:0 2px 10px rgba(26,54,93,.035)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid article{margin:0}
+.protein-card,.sleep-card{grid-column:1/-1}
+.daily-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 12px}
+.overview-item{background:#fff;border:1px solid #e8edf5;border-radius:17px;padding:13px 11px;box-shadow:0 2px 8px rgba(26,54,93,.035)}
+.overview-head{color:#718096;font-size:10px}
+.overview-head span:last-child{font-size:9px}
+.overview-item strong{font-size:19px;letter-spacing:-.55px;color:#172033;margin:10px 0 9px}
+.overview-track{height:5px;background:#edf2f9}
+.overview-track i{background:linear-gradient(90deg,#60a5fa,#2563eb)}
+.overview-item small{font-size:9px;color:#8792a4}
+.home-training-card{padding:16px 17px;margin:10px 0 18px}
+.section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.section-heading h3{margin:0 0 4px}
+.section-heading p{margin:0;color:#8792a4;font-size:10px}
+.section-tag{font-size:9px;color:#2563eb;background:#eef5ff;border-radius:20px;padding:5px 9px;white-space:nowrap}
+.home-training-summary{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:13px 0 2px}
+.home-training-summary>div{background:#f4f8ff;border-radius:13px;padding:10px 12px}
+.home-training-summary small{display:block;color:#718096;font-size:10px;margin-bottom:5px}
+.home-training-summary strong{font-size:20px;color:#172033}
+.home-training-summary strong i{font-size:10px;font-style:normal;color:#718096;margin-left:3px}
+.home-training-card .daily-reps-chart{height:132px;padding-top:10px}
+.home-training-card .daily-reps-track{height:76px;background:#edf3fc}
+.home-training-card .daily-reps-col>b{font-size:10px;color:#34445d}
+.home-training-card .daily-reps-col small{font-size:9px;color:#8792a4}
+.empty-hint{font-size:10px;color:#8792a4;margin:7px 0 0}
+button{border:0;border-radius:12px;background:#eff5ff;color:#2563eb;padding:11px 14px;font-size:12px;font-weight:650;min-height:40px}
+button.primary,#saveSleep,#saveBody,#saveWorkout,#saveTest,#exportData,#activityDone{background:#2563eb;color:#fff}
+input{border:1px solid #e4eaf3;border-radius:12px;background:#fbfcfe;color:#172033}
+input:focus{outline:none;border-color:#8ab5f8;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.progress{height:6px;background:#edf1f7}
+.progress i{background:#2563eb}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.stats div{background:#f4f8ff;border-radius:12px;padding:11px 3px}
+.stats b{font-size:17px;color:#172033}
+nav{width:min(680px,100%);background:rgba(255,255,255,.9);border-top:1px solid rgba(30,64,120,.09);box-shadow:0 -4px 18px rgba(24,45,78,.035);backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:#8792a4;border-radius:12px;font-size:11px;min-height:42px}
+nav button.active{background:#eef5ff;color:#2563eb}
+#toast{background:rgba(23,32,51,.94);border-radius:999px}
+@media(max-width:420px){
+ main{padding-left:14px;padding-right:14px}
+ .hero{padding:20px 18px;border-radius:21px}
+ .hero h1{font-size:25px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid article{padding:14px}
+ .protein-card,.sleep-card{grid-column:1/-1}
+ .daily-overview{gap:7px}
+ .overview-item{padding:11px 9px}
+ .overview-item strong{font-size:17px}
+ .overview-head{font-size:9px}
+ .overview-head span:last-child{font-size:8px}
+}
+@media(max-width:350px){.daily-overview{grid-template-columns:1fr}.overview-item strong{font-size:20px}}
