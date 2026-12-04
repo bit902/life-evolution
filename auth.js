@@ -206,7 +206,7 @@
     if (!window.__lifeAppLoaded) {
       window.__lifeAppLoaded = true;
       const script = document.createElement('script');
-      script.src = './app.js';
+      script.src = './app.js?v=zhu-overview-20261204';
       script.onerror = () => {
         window.__lifeAppLoaded = false;
         setSaveState('● 页面加载失败，请刷新重试');
