@@ -18,6 +18,7 @@ jobs:
       - name: Check JavaScript and JSON
         run: |
           node --check app.js
+          node tests/smoke.mjs
           node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
       - name: Check required app and deployment files
         run: |
