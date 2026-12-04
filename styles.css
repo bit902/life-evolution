@@ -131,3 +131,20 @@ nav button.active{color:#007aff;background:#eef5ff}
 .daily-reps-col small{font-size:9px;color:#86868b;white-space:nowrap}
 .daily-reps-detail{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid #f0f0f2;font-size:12px;color:#424245}
 .daily-reps-detail strong{color:#007aff}
+
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f8ff}
+.auth-screen[hidden]{display:none}
+.auth-panel{width:min(100%,420px);background:#fff;border:1px solid #e2eaf5;border-radius:24px;padding:26px;box-shadow:0 12px 40px #1e40af12}
+.auth-brand{font-size:34px;font-weight:850;color:#2563eb}
+.auth-panel h1{font-size:25px;margin:12px 0 6px}
+.auth-panel>p{font-size:13px;color:#64748b;line-height:1.6}
+.auth-panel label{display:block;font-size:13px;color:#475569;margin:14px 0}
+.auth-panel input{display:block;width:100%;margin-top:7px;padding:13px;border:1px solid #dbe5f2;border-radius:12px;font:inherit}
+.auth-panel #authSubmit{width:100%;padding:14px;margin:10px 0}
+.auth-message{min-height:20px}
+.auth-message.error{color:#dc2626}
+.save-state{font-size:10px;color:#64748b;max-width:120px}
+.food-log-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #e2eaf5;font-size:12px}
+.food-log-row>div{min-width:0}
+.food-log-row small{display:block;color:#64748b;margin-top:4px}
+.food-log-row>strong{white-space:nowrap;color:#2563eb}
