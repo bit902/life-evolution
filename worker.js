@@ -78,6 +78,63 @@ async function handleApi(request, env) {
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hash(token)).run();
     return json({ ok: true });
   }
+  if (url.pathname === "/api/integrations/token" && request.method === "POST") {
+    const user = await authUser(request, env);
+    if (!user) return json({ error: "请先登录" }, 401);
+    const token = "zhu_food_" + bytesToHex(randomBytes(32));
+    const tokenHash = await hash(token);
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO integration_tokens (user_id,token_hash,created_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,created_at=excluded.created_at").bind(user.id,tokenHash,now).run();
+    return json({ token, createdAt: now, warning: "此密钥只显示一次，请立即复制并妥善保存。" });
+  }
+  if (url.pathname === "/api/integrations/token" && request.method === "DELETE") {
+    const user = await authUser(request, env);
+    if (!user) return json({ error: "请先登录" }, 401);
+    await env.DB.prepare("DELETE FROM integration_tokens WHERE user_id = ?").bind(user.id).run();
+    return json({ ok: true });
+  }
+  if (url.pathname === "/api/integrations/food-log" && request.method === "POST") {
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    if (!token.startsWith("zhu_food_") || token.length > 120) return json({ error: "饮食录入密钥无效" }, 401);
+    const tokenHash = await hash(token);
+    const user = await env.DB.prepare("SELECT users.id FROM integration_tokens JOIN users ON users.id = integration_tokens.user_id WHERE integration_tokens.token_hash = ?").bind(tokenHash).first();
+    if (!user) return json({ error: "饮食录入密钥无效或已撤销" }, 401);
+    let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+    const date = String(body.date || new Date().toISOString().slice(0,10));
+    const mealType = String(body.mealType || "加餐");
+    const allowedMeals = ["早餐","午餐","晚餐","加餐"];
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !allowedMeals.includes(mealType)) return json({ error: "日期或餐次无效" }, 400);
+    if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 20) return json({ error: "请提供 1–20 项食物" }, 400);
+    const items = body.items.map(item => ({
+      id: String(item.id || crypto.randomUUID()).slice(0,80),
+      name: String(item.name || "").trim().slice(0,100),
+      quantity: String(item.quantity || "").trim().slice(0,80),
+      calories: Number(item.calories || 0),
+      protein: Number(item.protein || 0),
+      carbs: Number(item.carbs || 0),
+      fat: Number(item.fat || 0),
+      notes: String(item.notes || "").slice(0,240)
+    }));
+    if (items.some(x => !x.name || ![x.calories,x.protein,x.carbs,x.fat].every(n => Number.isFinite(n) && n >= 0 && n <= 5000))) return json({ error: "食物名称或营养数据无效" }, 400);
+    const existing = await env.DB.prepare("SELECT data_json FROM user_data WHERE user_id = ?").bind(user.id).first();
+    const data = existing ? JSON.parse(existing.data_json) : { version: 1, days: {}, workouts: [], measurements: [] };
+    if (!data || data.version !== 1 || !data.days || typeof data.days !== "object") return json({ error: "账户数据格式不兼容，未写入任何记录" }, 409);
+    const day = data.days[date] || (data.days[date] = { protein: 0, water: 0, meals: [], sleep: null, activity: false, sweet: null, avoidOK: false });
+    day.foodLogs = Array.isArray(day.foodLogs) ? day.foodLogs : [];
+    const ids = new Set(day.foodLogs.map(x => x.id));
+    const freshItems = items.filter(x => !ids.has(x.id));
+    if (!freshItems.length) return json({ ok: true, duplicate: true, date, added: 0, protein: 0 });
+    const protein = freshItems.reduce((sum,x) => sum + x.protein, 0);
+    day.foodLogs.push(...freshItems.map(x => ({ ...x, mealType, loggedAt: new Date().toISOString(), source: "ChatGPT" })));
+    day.protein = Number(day.protein || 0) + protein;
+    day.mealProtein = day.mealProtein || {};
+    day.mealProtein[mealType] = Number(day.mealProtein[mealType] || 0) + protein;
+    if (!Array.isArray(day.meals)) day.meals = [];
+    if (!day.meals.includes(mealType)) day.meals.push(mealType);
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO user_data (user_id,data_json,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at").bind(user.id,JSON.stringify(data),now).run();
+    return json({ ok: true, duplicate: false, date, mealType, added: freshItems.length, protein: Math.round(protein*10)/10, dailyProtein: Math.round(day.protein*10)/10, updatedAt: now });
+  }
   if (url.pathname === "/api/sync" && request.method === "GET") {
     const user = await authUser(request, env);
     if (!user) return json({ error: "请先登录" }, 401);
