@@ -20,8 +20,64 @@ async function authUser(request, env) {
   const row = await env.DB.prepare("SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?").bind(tokenHash, Date.now()).first();
   return row || null;
 }
+async function foodIntegration(request, env) {
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!/^[a-f0-9]{64}$/i.test(token)) return null;
+  const tokenHash = await hash(token);
+  return await env.DB.prepare("SELECT token_hash FROM food_integrations WHERE token_hash = ? AND revoked_at IS NULL").bind(tokenHash).first();
+}
+async function handleFoodApi(request, env, url) {
+  if (url.pathname === "/api/food-connect/register" && request.method === "POST") {
+    let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+    const token = String(body.token || "");
+    if (!/^[a-f0-9]{64}$/i.test(token)) return json({ error: "连接密钥格式无效" }, 400);
+    const tokenHash = await hash(token);
+    await env.DB.prepare("INSERT INTO food_integrations (token_hash, created_at) VALUES (?, ?) ON CONFLICT(token_hash) DO UPDATE SET revoked_at = NULL").bind(tokenHash, Date.now()).run();
+    return json({ ok: true });
+  }
+  if (url.pathname.startsWith("/api/food-")) {
+    const integration = await foodIntegration(request, env);
+    if (!integration) return json({ error: "连接密钥无效或已撤销" }, 401);
+    if (url.pathname === "/api/food-ingest" && request.method === "POST") {
+      let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+      const entry = body && body.entry;
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return json({ error: "饮食记录格式无效" }, 400);
+      const date = String(entry.date || "");
+      const meal = String(entry.meal || "");
+      const foods = entry.foods;
+      const idempotencyKey = String(body.idempotencyKey || "");
+      const nutrition = ["calories_kcal", "protein_g", "carbs_g", "fat_g"];
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["早餐","午餐","晚餐","加餐"].includes(meal)) return json({ error: "日期或餐次无效" }, 400);
+      if (!Array.isArray(foods) || foods.length < 1 || foods.length > 20 || foods.some(x => !x || typeof x.name !== "string" || !x.name.trim() || x.name.length > 80)) return json({ error: "食物列表无效" }, 400);
+      if (!idempotencyKey || idempotencyKey.length > 100) return json({ error: "缺少幂等键" }, 400);
+      for (const key of nutrition) if (!Number.isFinite(Number(entry[key])) || Number(entry[key]) < 0 || Number(entry[key]) > 5000) return json({ error: "营养数据无效：" + key }, 400);
+      const id = crypto.randomUUID();
+      const payload = JSON.stringify({ id, date, meal, foods: foods.map(x => ({ name: x.name.trim(), quantity: String(x.quantity || "").slice(0, 80) })), calories_kcal: Number(entry.calories_kcal), protein_g: Number(entry.protein_g), carbs_g: Number(entry.carbs_g), fat_g: Number(entry.fat_g), notes: String(entry.notes || "").slice(0, 300) });
+      await env.DB.prepare("INSERT INTO food_inbox (id, token_hash, idempotency_key, payload_json, created_at) VALUES (?,?,?,?,?) ON CONFLICT(token_hash,idempotency_key) DO NOTHING").bind(id, integration.token_hash, idempotencyKey, payload, Date.now()).run();
+      return json({ ok: true, accepted: true });
+    }
+    if (url.pathname === "/api/food-inbox" && request.method === "GET") {
+      const rows = await env.DB.prepare("SELECT id, payload_json, created_at FROM food_inbox WHERE token_hash = ? AND consumed_at IS NULL ORDER BY created_at LIMIT 50").bind(integration.token_hash).all();
+      return json({ entries: (rows.results || []).map(row => ({ id: row.id, ...JSON.parse(row.payload_json), createdAt: row.created_at })) });
+    }
+    if (url.pathname === "/api/food-inbox/ack" && request.method === "POST") {
+      let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
+      if (!Array.isArray(body.ids) || body.ids.length > 50) return json({ error: "确认列表无效" }, 400);
+      const now = Date.now();
+      for (const id of body.ids) if (typeof id === "string" && id.length <= 64) await env.DB.prepare("UPDATE food_inbox SET consumed_at = ? WHERE id = ? AND token_hash = ? AND consumed_at IS NULL").bind(now, id, integration.token_hash).run();
+      return json({ ok: true });
+    }
+    if (url.pathname === "/api/food-connect/revoke" && request.method === "POST") {
+      await env.DB.prepare("UPDATE food_integrations SET revoked_at = ? WHERE token_hash = ?").bind(Date.now(), integration.token_hash).run();
+      return json({ ok: true });
+    }
+  }
+  return null;
+}
 async function handleApi(request, env) {
   const url = new URL(request.url);
+  const foodResponse = await handleFoodApi(request, env, url);
+  if (foodResponse) return foodResponse;
   if (request.method === "POST" && url.pathname === "/api/auth/register") {
     let body; try { body = await request.json(); } catch { return json({ error: "请求格式无效" }, 400); }
     const email = String(body.email || "").trim().toLowerCase();
