@@ -94,7 +94,7 @@ async function handleApi(request, env) {
     return json({ ok: true });
   }
   if (url.pathname === "/api/integrations/food-log" && request.method === "POST") {
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token.startsWith("zhu_food_") || token.length > 120) return json({ error: "饮食录入密钥无效" }, 401);
     const tokenHash = await hash(token);
     const user = await env.DB.prepare("SELECT users.id FROM integration_tokens JOIN users ON users.id = integration_tokens.user_id WHERE integration_tokens.token_hash = ?").bind(tokenHash).first();
@@ -103,7 +103,7 @@ async function handleApi(request, env) {
     const date = String(body.date || new Date().toISOString().slice(0,10));
     const mealType = String(body.mealType || "加餐");
     const allowedMeals = ["早餐","午餐","晚餐","加餐"];
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !allowedMeals.includes(mealType)) return json({ error: "日期或餐次无效" }, 400);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !allowedMeals.includes(mealType)) return json({ error: "日期或餐次无效" }, 400);
     if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 20) return json({ error: "请提供 1–20 项食物" }, 400);
     const items = body.items.map(item => ({
       id: String(item.id || crypto.randomUUID()).slice(0,80),
