@@ -203,13 +203,26 @@
         }
       });
     }
-    if (!window.__lifeAppLoaded) {
-      window.__lifeAppLoaded = true;
+    if (!window.__zhuAppReady && !window.__lifeAppLoading) {
+      window.__lifeAppLoading = true;
       const script = document.createElement('script');
-      script.src = './app.js?v=zhu-overview-20261204';
+      script.src = './app.js?v=zhu-runtime-check-20261204-2';
+      script.onload = () => {
+        window.__lifeAppLoading = false;
+        if (!window.__zhuAppReady) {
+          window.__lifeAppLoaded = false;
+          setSaveState('● 主程序已下载，但启动未完成');
+          console.error('[筑] app.js 已下载，但未发出启动完成信号');
+        } else {
+          window.__lifeAppLoaded = true;
+          setSaveState('● 页面已就绪');
+        }
+      };
       script.onerror = () => {
+        window.__lifeAppLoading = false;
         window.__lifeAppLoaded = false;
-        setSaveState('● 页面加载失败，请刷新重试');
+        setSaveState('● 主程序加载失败，请检查网络或部署');
+        console.error('[筑] app.js 下载失败');
       };
       document.body.appendChild(script);
     }
