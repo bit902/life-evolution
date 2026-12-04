@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const SESSION_KEY = 'life-evolution-session-v1';
-  const DATA_KEY = 'life-evolution-v1';
+  const DATA_KEY = 'zhu-body-recomposition-v1';
   const OWNER_KEY = 'life-evolution-account-owner-v1';
   const LOCAL_UPDATED_KEY = 'life-evolution-local-updated-at-v1';
   const RECOVERY_PREFIX = 'life-evolution-recovery-v1-';
