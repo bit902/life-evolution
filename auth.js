@@ -206,7 +206,7 @@
     if (!window.__zhuAppReady && !window.__lifeAppLoading) {
       window.__lifeAppLoading = true;
       const script = document.createElement('script');
-      script.src = './app.js?v=zhu-weekly-plan-20261205-1';
+      script.src = './app.js?v=zhu-weekly-plan-20261205-2';
       window.__zhuAppRuntimeError = '';
       if (!window.__zhuRuntimeErrorHooked) {
         window.__zhuRuntimeErrorHooked = true;
