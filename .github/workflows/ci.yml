@@ -28,6 +28,8 @@ jobs:
           grep -q 'zhu-body-recomposition-v1' app.js
           grep -q 'id="training"' index.html
           grep -q 'id="exportData"' index.html
-          grep -q 'id="saveTest"' index.html
+          grep -q 'id="saveWorkout"' index.html
+          grep -q 'id="weeklyPlanContent"' index.html
+          ! grep -q 'testToggle\|saveTest\|testForm' index.html
       - name: Test encrypted backup write and verification
         run: node tests/backup.mjs
