@@ -10,8 +10,9 @@ const selectors=[...new Set([...app.matchAll(/\$\('([^']+)'\)/g)].map(x=>x[1]))]
 for(const id of selectors) assert.ok(ids.has(id),'app.js references missing element: '+id);
 assert.ok(app.includes("document.addEventListener('click',e=>{let b="),'delegated click handler must use a declared variable');
 assert.ok(app.includes('data-delete-food'),'manual food records must support deletion');
-assert.ok(app.includes('请先完成力量摸底并生成训练计划'),'workout save must guard missing baseline plans');
-assert.ok(app.includes("fields.some(x=>x.value.trim()===''"),'baseline test must reject blank fields');
+assert.ok(app.includes('训练打卡已保存'),'workout save must persist training check-ins');
+assert.ok(app.includes('data-set') && app.includes('TRAINING_PLAN'),'training plan and set inputs must be present');
+assert.ok(!html.includes('testToggle') && !html.includes('saveTest'),'baseline test UI must stay removed');
 assert.ok(app.includes('腰围须为40–150cm'),'body measurement must validate waist range');
 assert.ok(app.includes('日期记录无效'),'backup import must validate day records');
 assert.ok(!app.includes("toLocaleDateString('en-CA')"),'date keys must not depend on browser locale formatting');
