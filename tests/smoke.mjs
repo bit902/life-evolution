@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const html=fs.readFileSync('index.html','utf8');
 const app=fs.readFileSync('app.js','utf8');
 const ids=new Set([...html.matchAll(/id="([^"]+)"/g)].map(x=>x[1]));
-for(const id of ['home','training','review','settings','dailyOverview','proteinVal','waterVal','waterViz','saveSleep','sleepDate','sleepViz','saveBody','testToggle','testForm','saveTest','saveWorkout','exportData','importData','saveFoodLog','foodLogList','profileBtn','timerStart','history','trend','trend2','homeTrainingTrend']) {
+for(const id of ['home','training','review','settings','dailyOverview','proteinVal','waterVal','waterViz','saveSleep','sleepDate','sleepViz','saveBody','weeklyPlanCard','weeklyPlanContent','saveWorkout','exportData','importData','saveFoodLog','foodLogList','profileBtn','timerStart','history','trend','trend2','homeTrainingTrend']) {
   assert.ok(ids.has(id),'missing UI element: '+id);
 }
 const selectors=[...new Set([...app.matchAll(/\$\('([^']+)'\)/g)].map(x=>x[1]))];
